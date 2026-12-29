@@ -56,13 +56,21 @@ td.best{background:#FFF0B3;font-weight:700}td.f{color:#B3261E;font-weight:700}
 tr.grp th{background:var(--ink);color:#fff;font-size:13px;font-weight:700;padding:5px 10px;text-align:left}
 tbody tr:last-child td,tbody tr:last-child th{border-bottom:0}
 .run{display:block;padding:2px 0}.run b{display:block;font-size:17px}.run i{font-style:normal;font-size:12px;color:var(--sub);white-space:nowrap}
+button.who-link{font-weight:700;text-decoration:underline;text-decoration-color:#8FA5AB;text-underline-offset:3px;min-height:32px}
+thead button.who-link{font-size:11px;text-align:center;line-height:1.25;width:100%}
+.day{display:grid;grid-template-columns:72px 1fr 72px;align-items:center;margin-top:10px}.day button{min-height:44px;text-decoration:underline}.day button:last-child{text-align:right}.day button[disabled]{color:#8FA5AB;text-decoration:none}.day div{text-align:center;font-weight:700}
+.rv{display:grid;grid-template-columns:40px 1fr auto;gap:8px;align-items:center;width:100%;min-height:60px;border-bottom:1px solid var(--line)}
+.rv[aria-expanded=true]{border-bottom:0}.mini .boat{width:24px;height:24px;border-radius:6px;font-size:15px}.mini{display:inline-flex;gap:4px;vertical-align:middle}
+.chip{font-size:12px;border-radius:6px;padding:2px 7px;background:#DDE7E9;font-weight:700}.chip.mid{background:#FFE9A0}.chip.big{background:#C92A2A;color:#fff}
+.open{padding:0 0 14px;border-bottom:1px solid var(--line)}.pv{display:grid;grid-template-columns:26px 1fr 70px 42px 46px;gap:8px;align-items:center;min-height:34px;font-size:14px}.pv .boat{width:24px;height:24px;border-radius:6px;font-size:15px}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border-radius:16px;overflow:hidden}.stat div{background:#fff;padding:10px 4px;text-align:center}.stat .num{display:block;font-size:22px;line-height:1.25}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:#DDE7E9;border-radius:12px;padding:4px;margin-top:18px}
 .seg button{min-height:44px;border-radius:9px;text-align:center;color:var(--sub)}
 .seg button[aria-pressed=true]{background:#fff;color:var(--ink);font-weight:900}
 label{display:block;font-weight:700;margin-top:14px}
 input{width:100%;min-height:48px;border:1px solid #8FA5AB;border-radius:10px;padding:8px 12px;font:inherit;font-size:16px;background:#fff;color:var(--ink);margin-top:4px}
 nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #CBDADD;padding-bottom:env(safe-area-inset-bottom)}
-nav div{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}
+nav div{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
 nav button{height:60px;text-align:center;color:var(--sub)}
 nav button[aria-current=page]{color:var(--ink);font-weight:900;box-shadow:inset 0 3px 0 var(--ink)}
 </style>
@@ -70,14 +78,14 @@ nav button[aria-current=page]{color:var(--ink);font-weight:900;box-shadow:inset 
 <body>
 <main class="wrap" id="main"></main>
 <nav aria-label="メニュー"><div>
-<button data-tab="today">今日</button><button data-tab="record">成績</button><button data-tab="setup">設定</button>
+<button data-tab="today">今日</button><button data-tab="review">振り返り</button><button data-tab="record">成績</button><button data-tab="setup">設定</button>
 </div></nav>
 <script>
 'use strict';
 const API = 'https://api.github.com/repos/';
 const store = { get(k) { try { return localStorage.getItem('toda.' + k) || ''; } catch { return ''; } }, set(k, v) { try { v ? localStorage.setItem('toda.' + k, v) : localStorage.removeItem('toda.' + k); return true; } catch { return false; } } };
 const cfg = { repo: store.get('repo') || 'taikechiuketa/toda-yosou', token: store.get('token') };
-const S = { tab: 'today', race: null, prog: null, runs: {}, record: null, test: null, err: '', busy: {}, results: null, card: null, view: '', loaded: false };
+const S = { tab: 'today', race: null, prog: null, runs: {}, record: null, test: null, err: '', busy: {}, results: null, card: null, racers: null, racer: null, list: false, view: '', days: null, day: '', reviews: {}, openR: 0, loaded: false };
 const $main = document.getElementById('main');
 
 // 画面の部品。文字はすべてテキストとして入れる
@@ -118,14 +126,15 @@ async function load() {
   S.err = '';
   try {
     const d = ymd();
-    const [prog, list, record, test, results, card] = await Promise.all([
+    const [prog, list, record, test, results, card, racers, days] = await Promise.all([
       file('data/live/' + d + '/program.json'),
       gh('/contents/data/live/' + d, { missing: true, }).catch(() => null),
-      file('data/app/record.json'), file('data/app/test.json'), file('data/live/' + d + '/results.json'), file('data/live/' + d + '/card.json')]);
+      file('data/app/record.json'), file('data/app/test.json'), file('data/live/' + d + '/results.json'), file('data/live/' + d + '/card.json'), file('data/live/' + d + '/racers.json'), file('data/app/reviews.json')]);
     const runs = {};
     const rs = (Array.isArray(list) ? list : []).filter((f) => /^\d+\.json$/.test(f.name));
     await Promise.all(rs.map(async (f) => { const j = await file(f.path); if (j) runs[j.r] = j.runs; }));
-    Object.assign(S, { prog, record, test, results, card, runs });
+    Object.assign(S, { prog, record, test, results, card, racers, days, runs, reviews: {} });
+    if (S.tab === 'review') await openDay(S.day);
   } catch (e) { S.err = e.message; }
   S.loaded = true;
   render();
@@ -166,6 +175,10 @@ const errBox = () => S.err && h('p', { class: 'err', role: 'alert' }, S.err);
 const busyText = (k, note) => ['取得中 ', h('span', { 'data-sec': String(k) }, secs(k)), '秒(' + note + ')'];
 const resultOf = (r) => S.results && S.results.races[r];
 
+// 選手名。情報があれば押して開ける
+const info = (reg) => S.racers && S.racers.racers[reg];
+const who = (b) => info(b.reg) ? h('button', { class: 'who-link', onclick: () => { S.racer = b.reg; S.back = scrollY; render(); scrollTo(0, 0); } }, b.name) : h('b', {}, b.name);
+
 function stateTag(rc) {
   const x = last(rc.r);
   if (S.busy[rc.r]) return h('span', { class: 'tag' }, '取得中');
@@ -192,6 +205,7 @@ function viewToday() {
       h('p', { style: 'margin-top:12px;font-size:14px' }, 'ひらいて直前情報を見る'))) : h('section', { class: 'card pad' }, '今日のレースは全部締め切った'),
     p.races.some((r) => passed(r.time)) && h('section', {}, h('button', { class: 'go', disabled: !!S.busy.all, onclick: () => start('all') }, S.busy.all ? busyText('all', '数分かかる') : '締切ずみのレースをまとめて取得'),
       h('p', { class: 'sub', style: 'margin-top:6px' }, S.busy.all ? '先に着順と払戻、そのあと展示とオッズが入る。他のレースのボタンも使える' : S.results && S.results.at ? '着順と払戻は' + S.results.at.slice(11, 16) + '時点' : '着順、払戻、展示、確定オッズが入る')),
+    S.racers && h('section', { class: 'card', style: 'margin-top:14px' }, h('button', { class: 'race', style: 'grid-template-columns:1fr auto', onclick: () => { S.list = true; render(); scrollTo(0, 0); } }, h('b', {}, '今日の出場選手を見る'), h('span', { class: 'sub' }, Object.keys(S.racers.racers).length + '人'))),
     h('section', {}, h('h2', {}, '全' + p.races.length + 'レース'), h('div', { class: 'card' }, p.races.map((r) =>
       h('button', { class: 'race', onclick: () => open(r.r) }, n(r.r + 'R', 'big'), h('span', { class: 'num sub', style: 'font-size:16px' }, r.time), h('span', {}, r.name), stateTag(r)))))];
 }
@@ -207,7 +221,7 @@ function cardTable(rc) {
     return h('tr', {}, h('th', { scope: 'row' }, label), vals.map((v) => h('td', { class: top != null && v === top ? 'best' : null }, (show || ((x) => x == null ? '-' : x))(v))));
   };
   const get = (f) => ids.map((i) => f(B[i])), P = (f) => ids.map((i) => f(rc.boats[i]));
-  const head = h('thead', {}, h('tr', {}, h('td', {}), ids.map((i) => h('th', { scope: 'col' }, boat(i), h('br'), rc.boats[i].name))));
+  const head = h('thead', {}, h('tr', {}, h('td', {}), ids.map((i) => h('th', { scope: 'col' }, boat(i), h('br'), who(rc.boats[i]))))); 
   if (!B) return [h('table', {}, head, h('tbody', {}, row('級別', P((b) => b.cls)), row('全国勝率', P((b) => b.win), two, 'high'), row('当地勝率', P((b) => b.lwin || null), two, 'high'), row('モーター2連率', P((b) => b.motor2), one, 'high'), row('ボート2連率', P((b) => b.boat2), one, 'high'))),
     h('div', { style: 'margin-top:12px' }, h('button', { class: 'go', disabled: !!S.busy.card, onclick: () => start('card') }, S.busy.card ? busyText('card', '3分くらい') : '今日の詳しい出走表を取る'))];
   const no0 = (v) => v ? v : null;
@@ -244,7 +258,7 @@ function viewRace() {
   if (view === 'result') {
   if (res) out.push(h('section', {}, h('h2', {}, '結果'), h('div', { class: 'dark' }, res.tri.map(([t, y]) => h('div', { class: 'row', style: 'align-items:center' }, h('div', { class: 'tri' }, t.split('-').map(boat)), h('span', { class: 'num', style: 'font-size:28px;line-height:1.2' }, y.toLocaleString() + '円'))),
       h('p', { class: 'sub', style: 'margin-top:8px;font-size:14px' }, '3連単の払戻(100円あたり)' + (res.how ? '。決まり手は' + res.how : ''))),
-    res.order.length ? h('div', { class: 'card', style: 'margin-top:10px' }, res.order.map(([p, i]) => h('div', { class: 'line', style: 'grid-template-columns:52px 34px 1fr' }, h('span', { style: 'font-size:14px' }, ({ 不: '不完走', 転: '転覆', 落: '落水', 沈: '沈没', 失: '失格', 妨: '妨害', 欠: '欠場' })[p] || p), boat(i), h('b', {}, rc.boats[i].name)))) : null));
+    res.order.length ? h('div', { class: 'card', style: 'margin-top:10px' }, res.order.map(([p, i]) => h('div', { class: 'line', style: 'grid-template-columns:52px 34px 1fr' }, h('span', { style: 'font-size:14px' }, ({ 不: '不完走', 転: '転覆', 落: '落水', 沈: '沈没', 失: '失格', 妨: '妨害', 欠: '欠場' })[p] || p), boat(i), who(rc.boats[i])))) : null));
   else out.push(h('section', { class: 'card pad' }, closed ? '結果はまだ取れていない。レースが終わってしばらくしたら、上のボタンを押して' : '締切のあと、レースが終わると見られる'));
     return out;
   }
@@ -262,12 +276,83 @@ function viewRace() {
   if (x.win) {
   out.push(h('section', {}, h('h2', {}, '1着になる確率'), h('div', { class: 'card' }, [1, 2, 3, 4, 5, 6].map((i) => {
     const b = rc.boats[i], p = x && x.win ? x.win[i] : null, e = x && x.before && x.before[i];
-    return h('div', { class: 'line who' }, boat(i), h('span', { style: 'line-height:1.35' }, h('b', {}, b.name), h('br'), h('span', { class: 'sub', style: 'font-size:12px' }, b.cls + (e && e.ex ? ' 展示' + e.ex.toFixed(2) : ' 勝率' + b.win.toFixed(2)))),
+    return h('div', { class: 'line who' }, boat(i), h('span', { style: 'line-height:1.35' }, who(b), h('br'), h('span', { class: 'sub', style: 'font-size:12px' }, b.cls + (e && e.ex ? ' 展示' + e.ex.toFixed(2) : ' 勝率' + b.win.toFixed(2)))),
       p != null ? h('div', { class: 'bar', 'aria-hidden': 'true' }, h('i', { w: pct(p) + '%' })) : h('span', { class: 'sub' }, x && x.win ? '欠場' : 'モーター ' + b.motor2.toFixed(1) + '%'), p != null ? n(Math.round(p * 100) + '%', 'big r') : h('span'));
   }))));
   }
   if (x && x.start && x.start.length) out.push(h('section', {}, h('h2', {}, 'スタート展示'), h('div', { class: 'card' }, x.start.map((s, i) =>
     h('div', { class: 'line', style: 'grid-template-columns:70px 34px 1fr' }, h('span', { class: 'sub' }, (i + 1) + 'コース'), boat(s.n), n(s.st, 'big r'))))));
+  return out;
+}
+
+const nameOf = (reg) => { for (const r of S.prog.races) for (const i in r.boats) if (r.boats[i].reg === reg) return r.boats[i].name; return ''; };
+const back = (t, f) => h('button', { class: 'back', onclick: f }, t);
+
+function viewRacer() {
+  const g = S.racer, x = info(g), today = x.runs || [], line = (a) => a.filter(Boolean).join('、');
+  const out = [back('戻る', () => { S.racer = null; render(); scrollTo(0, S.back || 0); }), h('h1', {}, nameOf(g))];
+  if (!x.course) out.push(h('p', { class: 'sub' }, '登録番号 ' + g), h('p', { class: 'warn' }, 'デビュー直後などで、期別成績にまだ載っていない'));
+  else {
+    const ymd8 = (s) => +s.slice(0, 4) + '年' + +s.slice(4, 6) + '月', starts = x.course.reduce((a, c) => a + c.n, 0);
+    out.push(h('p', { class: 'sub' }, line([x.cls, x.branch + '支部', x.age + '歳', x.cm + 'cm', x.term + '期', '登録番号 ' + g])),
+      h('p', { class: 'sub' }, '級別の移り変わり ' + [...x.past].reverse().concat(x.cls).filter(Boolean).join(' → ')),
+      h('section', {}, h('div', { class: 'stat' }, [['勝率', x.win != null ? x.win.toFixed(2) : '-'], ['2連率', x.top2 != null ? x.top2.toFixed(1) + '%' : '-'], ['平均ST', x.st ? x.st.toFixed(2) : '-'], ['1着', x.first + '回'], ['優勝戦', x.finals + '回'], ['優勝', x.titles + '回']].map(([l, v]) => h('div', {}, n(v), h('span', { class: 'sub' }, l)))),
+        h('p', { class: 'sub', style: 'margin-top:6px' }, ymd8(x.period[0]) + 'から' + ymd8(x.period[1]) + 'の全国' + x.n + '走')));
+    const mine = new Set(today.map((r) => r[1])), rate = (c, k) => c.n ? c.ranks.slice(0, k).reduce((a, b) => a + b, 0) / c.n * 100 : null;
+    const cell = (v, best) => h('td', { class: best ? 'best' : null }, v), ok = x.course.filter((c) => c.n >= 5);
+    const top = (f, low) => ok.length ? (low ? Math.min : Math.max)(...ok.map(f)) : null, w1 = top((c) => rate(c, 1)), w3 = top((c) => rate(c, 3)), s1 = top((c) => c.st || 9, true);
+    out.push(h('section', {}, h('h2', {}, 'コース別の成績'), h('table', {}, h('thead', {}, h('tr', {}, ['コース', '出走', '1着率', '3着内率', '平均ST', 'ST順'].map((t) => h('th', { scope: 'col', style: 'font-size:12px' }, t)))),
+      h('tbody', {}, x.course.map((c, i) => h('tr', {}, h('td', {}, boat(i + 1)), cell(c.n), cell(c.n ? Math.round(rate(c, 1)) + '%' : '-', c.n >= 5 && rate(c, 1) === w1), cell(c.n ? Math.round(rate(c, 3)) + '%' : '-', c.n >= 5 && rate(c, 3) === w3), cell(c.st ? c.st.toFixed(2) : '-', c.n >= 5 && c.st === s1), cell(c.order ? c.order.toFixed(1) : '-'))))),
+      h('p', { class: 'sub', style: 'margin-top:8px' }, '色つきは、5走以上したコースで一番いい数字。ST順は、6艇の中で何番目に早くスタートを切ったかの平均')));
+  }
+  if (today.length) out.push(h('section', {}, h('h2', {}, '今日の出走'), h('div', { class: 'card' }, today.map(([r, i]) => { const res = resultOf(r), o = res && res.order.find((v) => v[1] === i);
+    return h('button', { class: 'race', style: 'grid-template-columns:42px 34px 1fr auto', onclick: () => { S.racer = null; S.list = false; S.tab = 'today'; open(r); } }, n(r + 'R', 'big'), boat(i), h('span', {}, S.prog.races.find((v) => v.r === r).name), h('b', {}, o ? o[0] : '')); }))));
+  out.push(h('section', {}, h('h2', {}, '最近の戸田'), x.toda.length ? h('table', {}, h('thead', {}, h('tr', {}, ['日付', '枠', '進入', '展示', 'ST', '着順'].map((t) => h('th', { scope: 'col', style: 'font-size:12px' }, t)))),
+    h('tbody', {}, x.toda.map((v) => h('tr', {}, h('td', { style: 'font-size:14px;white-space:nowrap' }, +v.d.slice(2, 4) + '/' + +v.d.slice(4) + ' ' + v.r + 'R'), h('td', {}, h('span', { class: 'mini' }, boat(v.frame))), h('td', {}, v.course || '-'), h('td', {}, v.ex ? v.ex.toFixed(2) : '-'), h('td', {}, v.st != null ? v.st.toFixed(2) : '-'), h('td', { class: v.rank === '01' ? 'best' : null }, /^\d+$/.test(v.rank) ? +v.rank + '着' : v.rank))))) : h('div', { class: 'card pad' }, '集めてある期間には、昨日までの戸田の出走がない')));
+  return out;
+}
+
+function viewList() {
+  const rs = Object.entries(S.racers.racers).map(([g, x]) => ({ reg: g, name: nameOf(g), ...x, name2: x.name })).sort((a, b) => (b.win || 0) - (a.win || 0));
+  return [back('全レースに戻る', () => { S.list = false; render(); scrollTo(0, 0); }), h('h1', {}, '今日の出場選手'), h('p', { class: 'sub' }, '勝率の高い順。名前を押すと詳しく見られる'),
+    h('section', { class: 'card', style: 'margin-top:14px' }, rs.map((x) => h('div', { class: 'line', style: 'grid-template-columns:32px 1fr 62px 52px' }, n(x.cls || '-'), who({ reg: x.reg, name: nameOf(x.reg) }), h('span', { class: 'sub' }, (x.runs || []).map((r) => r[0] + 'R').join(' ')), n(x.win != null ? x.win.toFixed(2) : '-', 'big r'))))];
+}
+
+async function openDay(d) {
+  if (!S.days || !S.days.length) return render();
+  S.day = S.days.some((x) => x.date === d) ? d : S.days[0].date;
+  if (!S.reviews[S.day]) { try { S.reviews[S.day] = await file('data/app/review/' + S.day + '.json'); } catch (e) { S.err = e.message; } }
+  render();
+}
+const md = (d) => +d.slice(2, 4) + '/' + +d.slice(4);
+const verdict = (p) => p <= 5 ? ['順当', ''] : p <= 20 ? ['中穴', 'mid'] : ['大穴', 'big'];
+
+function viewReview() {
+  const out = [h('h1', {}, '振り返り'), errBox()];
+  if (!S.loaded) return [...out, h('p', { class: 'sub' }, '読み込み中')];
+  if (!S.days || !S.days.length) return [...out, h('section', { class: 'card pad' }, 'まだ振り返れる日がない')];
+  const k = S.days.findIndex((x) => x.date === S.day), v = S.reviews[S.day], go = (i) => { S.openR = 0; openDay(S.days[i].date); };
+  out.push(h('div', { class: 'day' }, h('button', { disabled: k < 0 || k >= S.days.length - 1, onclick: () => go(k + 1) }, '前の日'), h('div', {}, S.day ? md(S.day) + ' ' + (v ? v.day : '') : ''), h('button', { disabled: k <= 0, onclick: () => go(k - 1) }, '次の日')));
+  if (!v) return [...out, h('p', { class: 'sub' }, '読み込み中')];
+  const s = v.sum, count = (f) => v.races.filter((r) => f(r.pop)).length, roi = (t) => (t.back / t.stake * 100).toFixed(1) + '%';
+  const table = (tops) => h('table', {}, h('thead', {}, h('tr', {}, ['買い方', '当たり', '見込み', '回収率'].map((t) => h('th', { scope: 'col', style: 'font-size:12px' }, t)))), h('tbody', {}, tops.map((t) => h('tr', {}, h('td', { style: 'font-size:14px' }, '人気' + t.n + '点'), h('td', {}, t.hit + '回'), h('td', {}, t.exp.toFixed(1) + '回'), h('td', { class: t.back >= t.stake ? 'best' : null }, roi(t))))));
+  out.push(h('section', { class: 'dark', style: 'margin-top:12px' }, h('div', { style: 'font-size:22px;font-weight:900;line-height:1.4' }, '順当' + count((p) => p <= 5) + '、中穴' + count((p) => p > 5 && p <= 20) + '、大穴' + count((p) => p > 20)),
+    h('p', { class: 'sub', style: 'margin-top:6px;font-size:14px' }, '本命の艇が1着 ' + s.fav + '回 / ' + s.n + 'レース。イン1着は' + s.in + '回で、オッズの見込みは' + s.in_exp.toFixed(1) + '回'),
+    h('p', { class: 'sub', style: 'font-size:14px' }, '万舟' + s.big + '本、最高' + s.max.toLocaleString() + '円')),
+    h('section', {}, h('h2', {}, '人気順に買っていたら'), table(s.tops), h('p', { class: 'sub', style: 'margin-top:8px' }, '3連単を全レースで買った場合。見込みは、オッズどおりなら当たるはずの回数')),
+    h('section', {}, h('h2', {}, 'レースごとの予想と結果'), h('p', { class: 'sub', style: 'margin-bottom:8px' }, '順当は5番人気まで、中穴は20番人気まで。押すと詳しく見られる'), h('div', { class: 'card' }, v.races.map((r) => {
+      const [t, y] = r.tri[0], [vt, vc] = verdict(r.pop), on = S.openR === r.r, w = +t[0], y1 = r.why;
+      const seg = [h('button', { class: 'rv', 'aria-expanded': String(on), onclick: () => { S.openR = on ? 0 : r.r; render(); } }, n(r.r + 'R', 'big'), h('span', {}, h('span', { class: 'mini' }, t.split('-').map(boat)), h('br'), h('span', { class: 'sub' }, r.pop + '番人気' + (r.how ? '、' + r.how : ''))), h('span', { class: 'r' }, n(y.toLocaleString() + '円', 'big'), h('br'), h('span', { class: 'chip ' + vc }, vt)))];
+      if (on) { const place = Object.fromEntries(r.order.map(([a, i]) => [i, a])), f = (l, z) => z ? l + z + '位' : null;
+        seg.push(h('div', { class: 'open' }, h('div', { class: 'pv sub' }, h('span'), h('span', {}, '選手'), h('span', {}, '1着の予想'), h('span'), h('span', { class: 'r' }, '結果')),
+          [1, 2, 3, 4, 5, 6].map((i) => h('div', { class: 'pv' }, boat(i), h('span', { style: i === w ? 'font-weight:900' : null }, r.names[i]), h('div', { class: 'bar', 'aria-hidden': 'true' }, h('i', { w: pct(r.win[i]) + '%' })), n(Math.round(r.win[i] * 100) + '%', 'r'), h('b', { class: 'r' }, place[i] ? (/^\d$/.test(place[i]) ? place[i] + '着' : place[i]) : '-'))),
+          h('p', { style: 'font-size:14px;margin-top:10px' }, h('b', {}, '勝った' + w + '号艇 '), [y1.cls, f('勝率', y1.nat), f('モーター', y1.motor), f('平均ST', y1.st), f('展示', y1.ex)].filter(Boolean).join('、')),
+          h('p', { style: 'font-size:14px;margin-top:4px' }, h('b', {}, '当たり目 '), '確率' + pct(r.p) + '%、オッズ' + r.o + '倍'),
+          h('p', { style: 'font-size:14px;margin-top:4px' }, h('b', {}, '人気だった目 '), r.top.slice(0, 3).map((x) => x.t + '(' + x.o + '倍)').join('、')))); }
+      return seg; }))));
+  const sum = [0, 1, 2].map((i) => S.days.reduce((a, d) => ({ n: d.tops[i].n, hit: a.hit + d.tops[i].hit, exp: a.exp + d.tops[i].exp, stake: a.stake + d.tops[i].stake, back: a.back + d.tops[i].back }), { hit: 0, exp: 0, stake: 0, back: 0 }));
+  const N = S.days.reduce((a, d) => a + d.n, 0), I = S.days.reduce((a, d) => a + d.in, 0), IE = S.days.reduce((a, d) => a + d.in_exp, 0);
+  out.push(h('section', {}, h('h2', {}, 'これまでの合計'), h('p', { style: 'font-size:14px;margin-bottom:8px' }, S.days.length + '日、' + N + 'レース。イン1着は' + I + '回で、オッズの見込みは' + IE.toFixed(0) + '回'), table(sum)));
   return out;
 }
 
@@ -303,15 +388,15 @@ function viewSetup() {
       const saved = store.set('repo', r) && store.set('token', cfg.token);
       S.tab = 'today'; S.race = null; S.loaded = false; render(); load().then(() => { if (!saved && !S.err) { S.err = 'このブラウザには保存できなかった。閉じると設定が消える'; render(); } });
     } }, '保存して始める')),
-    cfg.token && h('button', { class: 'back', style: 'margin-top:12px', onclick: () => { store.set('token', ''); cfg.token = ''; Object.assign(S, { prog: null, runs: {}, results: null, card: null, record: null, test: null, err: '' }); render(); } }, 'このスマホからキーを消す'))];
+    cfg.token && h('button', { class: 'back', style: 'margin-top:12px', onclick: () => { store.set('token', ''); cfg.token = ''; Object.assign(S, { prog: null, runs: {}, results: null, card: null, racers: null, days: null, reviews: {}, record: null, test: null, err: '' }); render(); } }, 'このスマホからキーを消す'))];
 }
 
 function render() {
-  const v = S.tab === 'setup' ? viewSetup() : S.tab === 'record' ? viewRecord() : S.race && S.prog && S.prog.held ? viewRace() : viewToday();
+  const v = S.tab === 'setup' ? viewSetup() : S.racer && info(S.racer) ? viewRacer() : S.tab === 'review' ? viewReview() : S.list && S.racers ? viewList() : S.tab === 'record' ? viewRecord() : S.race && S.prog && S.prog.held ? viewRace() : viewToday();
   $main.replaceChildren(...v.flat(3).filter(Boolean));
   document.querySelectorAll('nav button').forEach((b) => b.dataset.tab === S.tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
 }
-document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => { S.tab = b.dataset.tab; S.race = null; S.err = ''; render(); scrollTo(0, 0); }));
+document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => { S.tab = b.dataset.tab; S.race = null; S.racer = null; S.list = false; S.err = ''; render(); scrollTo(0, 0); if (S.tab === 'review' && S.loaded) openDay(''); }));
 document.addEventListener('visibilitychange', () => { if (!document.hidden && cfg.token && !Object.keys(S.busy).length && S.tab !== 'setup') load(); });
 render(); load();
 </script>
