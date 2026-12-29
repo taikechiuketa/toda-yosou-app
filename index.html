@@ -98,7 +98,7 @@ nav button[aria-current=page]{color:var(--ink);font-weight:900;box-shadow:inset 
 const API = 'https://api.github.com/repos/';
 const store = { get(k) { try { return localStorage.getItem('toda.' + k) || ''; } catch { return ''; } }, set(k, v) { try { v ? localStorage.setItem('toda.' + k, v) : localStorage.removeItem('toda.' + k); return true; } catch { return false; } } };
 const cfg = { repo: store.get('repo') || 'taikechiuketa/toda-yosou', token: store.get('token') };
-const S = { tab: 'today', race: null, prog: null, runs: {}, record: null, test: null, err: '', busy: {}, results: null, card: null, racers: null, racer: null, list: false, view: '', days: null, day: '', reviews: {}, openR: 0, shift: 0, spots: null, picks: {}, duel: null, spotRec: null, pick: {}, noteNames: new Set(), notes: {}, noteDraft: {}, sending: {}, sent: {}, loaded: false };
+const S = { tab: 'today', race: null, prog: null, runs: {}, record: null, test: null, err: '', busy: {}, results: null, card: null, racers: null, racer: null, list: false, view: '', days: null, day: '', reviews: {}, openR: 0, shift: 0, spots: null, forecast: null, picks: {}, duel: null, spotRec: null, pick: {}, noteNames: new Set(), notes: {}, noteDraft: {}, sending: {}, sent: {}, loaded: false };
 const $main = document.getElementById('main');
 
 // 画面の部品。文字はすべてテキストとして入れる
@@ -140,18 +140,18 @@ async function load() {
   S.err = '';
   try {
     const sh = S.shift, d = ymd(sh);
-    const [prog, list, record, test, results, card, racers, days, spots, duel, spotRec, pickList, noteList] = await Promise.all([
+    const [prog, list, record, test, results, card, racers, days, spots, duel, spotRec, forecast, pickList, noteList] = await Promise.all([
       file('data/live/' + d + '/program.json'),
       gh('/contents/data/live/' + d, { missing: true, }).catch(() => null),
       file('data/app/record.json'), file('data/app/test.json'), file('data/live/' + d + '/results.json'), file('data/live/' + d + '/card.json'), file('data/live/' + d + '/racers.json'), file('data/app/reviews.json'),
-      file('data/live/' + d + '/spots.json'), file('data/app/picks.json'), file('data/app/spots.json'), dirOf('data/picks/' + d), dirOf('data/notes')]);
+      file('data/live/' + d + '/spots.json'), file('data/app/picks.json'), file('data/app/spots.json'), file('data/live/' + d + '/forecast.json'), dirOf('data/picks/' + d), dirOf('data/notes')]);
     const picks = {};
     await Promise.all(pickList.map(async (f) => { const j = await file(f.path); if (j) picks[d + '-' + j.r] = j.saves; }));
     const runs = {};
     const rs = (Array.isArray(list) ? list : []).filter((f) => /^\d+\.json$/.test(f.name));
     await Promise.all(rs.map(async (f) => { const j = await file(f.path); if (j) runs[j.r] = j.runs; }));
     if (sh !== S.shift) return;
-    Object.assign(S, { prog, record, test, results, card, racers, days, runs, reviews: {}, spots: spots && spots.races, duel, spotRec, noteNames: new Set(noteList.map((f) => f.name.replace('.json', ''))) });
+    Object.assign(S, { prog, record, test, results, card, racers, days, runs, reviews: {}, forecast, spots: spots && spots.races, duel, spotRec, noteNames: new Set(noteList.map((f) => f.name.replace('.json', ''))) });
     Object.assign(S.picks, picks);
     if (S.tab === 'review') await openDay(S.day);
   } catch (e) { S.err = e.message; }
@@ -297,6 +297,13 @@ function noteBox(key, title) {
 const spotBox = (rc) => { const v = S.spots && S.spots[rc.r]; if (!v) return null;
   return h('section', { style: 'margin-top:14px' }, h('h2', {}, '見どころ'), v.length ? h('div', { class: 'card' }, v.slice(0, 5).map((s) => h('div', { class: 'spot' }, boat(s.boat), h('span', {}, h('b', {}, s.short), h('br'), s.text)))) : h('div', { class: 'card pad' }, '数字で目立つ艇がいない、混戦のレース')); };
 
+// 出走表だけで出した予想。add を渡すと、その買い目を自分の予想に取り込むボタンを出す
+const forecastBox = (rc, add) => { const F = S.forecast, v = F && F.races[rc.r]; if (!v) return null; const fresh = add && v.top.filter((x) => !add.bets.includes(x.t));
+  return h('section', { style: 'margin-top:20px' }, h('h2', {}, 'モデルの買い目 5点'), h('div', { class: 'card' }, v.top.map((x) => h('div', { class: 'line', style: 'grid-template-columns:1fr auto' }, h('span', { class: 'mini' }, x.t.split('-').map(boat)), n(pct(x.p) + '%', 'big')))),
+    h('p', { style: 'font-size:14px;margin-top:8px' }, h('b', {}, '1着の予想 '), Object.entries(v.win).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([i, p]) => i + '号艇' + Math.round(p * 100) + '%').join('、')),
+    h('p', { class: 'sub', style: 'margin-top:4px' }, '出走表だけの予想で、展示とオッズは入っていない。過去' + F.test.races + 'レースで試すと、5点買いの的中は' + F.test.hit5 + '%、回収率は' + F.test.roi5 + '%'),
+    add ? h('button', { class: 'ghost', disabled: !fresh.length, onclick: () => { add.bets.push(...fresh.map((x) => x.t)); render(); } }, fresh.length ? 'この' + fresh.length + '点を自分の買い目に足す' : '自分の買い目に入っている') : null); };
+
 const saveOf = (key) => (S.picks[key] || []).filter((x) => !x.late).slice(-1)[0];
 function pickBox(rc) {
   const key = ymd(S.shift) + '-' + rc.r, saved = saveOf(key), closed = passed(rc.time), res = resultOf(rc.r);
@@ -318,7 +325,7 @@ function pickBox(rc) {
       h('p', { style: 'margin-top:14px;font-weight:700' }, '1点いくら(仮のお金)'), h('div', { class: 'step' }, h('button', { 'aria-label': '100円減らす', disabled: P.yen <= 100, onclick: () => { P.yen -= 100; render(); } }, '−'), n(P.yen.toLocaleString() + '円', 'big'), h('button', { 'aria-label': '100円増やす', disabled: P.yen >= 100000, onclick: () => { P.yen += 100; render(); } }, '+')),
       h('p', { style: 'margin:12px 0' }, '合計 ', n((P.bets.length * P.yen).toLocaleString() + '円', 'big')),
       h('button', { class: 'go', disabled: busy || same, onclick: () => send('pick', key, { bets: P.bets, yen: P.yen }) }, busy ? '保存中(20秒くらい)' : same && saved ? '保存ずみ' : saved ? '予想を保存し直す' : '予想を保存'),
-      h('p', { class: 'sub', style: 'margin-top:8px' }, '記録だけで、実際には買わない。締切までは何度でも変えられて、最後に保存したものが成績に入る'))];
+      h('p', { class: 'sub', style: 'margin-top:8px' }, '記録だけで、実際には買わない。締切までは何度でも変えられて、最後に保存したものが成績に入る')), forecastBox(rc, P)];
 }
 
 function cardTable(rc) {
@@ -364,7 +371,7 @@ function viewRace() {
   const tabs = S.shift ? [['card', '出走表'], ['pick', '自分の予想']] : [['card', '出走表'], ['live', '直前'], ['pick', '予想'], ['result', '結果']];
   const view = tabs.some(([k]) => k === S.view) ? S.view : res ? 'result' : x ? 'live' : 'card', noteKey = 'race-' + ymd(S.shift) + '-' + rc.r;
   out.push(h('div', { class: 'seg', role: 'group', 'aria-label': '表示の切り替え' }, tabs.map(([k, l]) => h('button', { 'aria-pressed': String(k === view), onclick: () => { S.view = k; history.replaceState(snap(depth), ''); render(); } }, l))));
-  if (view === 'card') { out.push(spotBox(rc), h('section', { style: 'margin-top:14px' }, cardTable(rc)), noteBox(noteKey, 'このレースのメモ')); return out; }
+  if (view === 'card') { out.push(spotBox(rc), forecastBox(rc), h('section', { style: 'margin-top:20px' }, cardTable(rc)), noteBox(noteKey, 'このレースのメモ')); return out; }
   if (view === 'pick') { out.push(...pickBox(rc), noteBox(noteKey, 'このレースのメモ')); return out; }
   if (view === 'result') {
   if (res) out.push(h('section', {}, h('h2', {}, '結果'), h('div', { class: 'dark' }, res.tri.map(([t, y]) => h('div', { class: 'row', style: 'align-items:center' }, h('div', { class: 'tri' }, t.split('-').map(boat)), h('span', { class: 'num', style: 'font-size:28px;line-height:1.2' }, y.toLocaleString() + '円'))),
