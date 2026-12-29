@@ -68,6 +68,7 @@ thead button.who-link{font-size:11px;text-align:center;line-height:1.25;width:10
 .open{padding:0 0 14px;border-bottom:1px solid var(--line)}.pv{display:grid;grid-template-columns:26px 1fr 70px 42px 46px;gap:8px;align-items:center;min-height:34px;font-size:14px}.pv .boat{width:24px;height:24px;border-radius:6px;font-size:15px}
 .stat{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border-radius:16px;overflow:hidden}.stat div{background:#fff;padding:10px 4px;text-align:center}.stat .num{display:block;font-size:22px;line-height:1.25}
 .spot{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:center;min-height:52px;border-bottom:1px solid var(--line);font-size:14px;line-height:1.45}.spot:last-child{border-bottom:0}
+.why{display:grid;grid-template-columns:40px 1fr;gap:8px;font-size:14px;line-height:1.55;padding:8px 0;border-top:1px solid var(--line)}.why p+p{margin-top:4px}
 .sub2{display:block;font-size:12px;color:var(--sub);line-height:1.3}
 .pickrow{display:grid;grid-template-columns:44px repeat(6,1fr);gap:6px;align-items:center;margin-top:8px}.pickrow button{min-height:44px;border-radius:9px;text-align:center;font-size:19px;background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px #8FA5AB}
 .pickrow button[aria-pressed=true].b1{box-shadow:inset 0 0 0 3px var(--ink);background:#fff}.pickrow button[aria-pressed=true].b2{background:#16191B;color:#fff}.pickrow button[aria-pressed=true].b3{background:#C92A2A;color:#fff}.pickrow button[aria-pressed=true].b4{background:#1C5FBF;color:#fff}.pickrow button[aria-pressed=true].b5{background:#FFD43B}.pickrow button[aria-pressed=true].b6{background:#1E7A3C;color:#fff}
@@ -299,8 +300,10 @@ const spotBox = (rc) => { const v = S.spots && S.spots[rc.r]; if (!v) return nul
 
 // 出走表だけで出した予想。add を渡すと、その買い目を自分の予想に取り込むボタンを出す
 const forecastBox = (rc, add) => { const F = S.forecast, v = F && F.races[rc.r]; if (!v) return null; const fresh = add && v.top.filter((x) => !add.bets.includes(x.t));
-  return h('section', { style: 'margin-top:20px' }, h('h2', {}, 'モデルの買い目 5点'), h('div', { class: 'card' }, v.top.map((x) => h('div', { class: 'line', style: 'grid-template-columns:1fr auto' }, h('span', { class: 'mini' }, x.t.split('-').map(boat)), n(pct(x.p) + '%', 'big')))),
-    h('p', { style: 'font-size:14px;margin-top:8px' }, h('b', {}, '1着の予想 '), Object.entries(v.win).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([i, p]) => i + '号艇' + Math.round(p * 100) + '%').join('、')),
+  return h('section', { style: 'margin-top:20px' }, h('h2', {}, 'モデルの買い目 5点'), h('div', { class: 'card' }, v.top.map((x) => h('div', { class: 'line', style: 'grid-template-columns:88px 1fr auto' }, h('span', { class: 'mini' }, x.t.split('-').map(boat)), h('span', { style: 'font-size:13px;line-height:1.4' }, x.why || ''), n(pct(x.p) + '%', 'big')))),
+    v.comment && h('div', { class: 'card pad', style: 'margin-top:10px' }, h('h3', { style: 'margin:0 0 6px;font-size:16px;font-weight:900' }, 'この予想の根拠 ', h('span', { class: 'chip' + (v.comment.level === '混戦' ? ' big' : v.comment.level === '本命寄り' ? '' : ' mid') }, v.comment.level)),
+      [['軸', [v.comment.lead]], ['相手', v.comment.mates], ['注意', v.comment.warn]].map(([l, ts]) => h('div', { class: 'why' }, h('b', {}, l), h('div', {}, ts.map((t) => h('p', {}, t)))))),
+    h('p', { style: 'font-size:14px;margin-top:10px' }, h('b', {}, '1着の予想 '), Object.entries(v.win).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([i, p]) => i + '号艇' + Math.round(p * 100) + '%').join('、')),
     h('p', { class: 'sub', style: 'margin-top:4px' }, '出走表だけの予想で、展示とオッズは入っていない。過去' + F.test.races + 'レースで試すと、5点買いの的中は' + F.test.hit5 + '%、回収率は' + F.test.roi5 + '%'),
     add ? h('button', { class: 'ghost', disabled: !fresh.length, onclick: () => { add.bets.push(...fresh.map((x) => x.t)); render(); } }, fresh.length ? 'この' + fresh.length + '点を自分の買い目に足す' : '自分の買い目に入っている') : null); };
 
@@ -388,6 +391,11 @@ function viewRace() {
       h('div', {}, h('p', { class: 'sub r' }, '期待値'), h('div', { class: 'num ev' }, b.ev.toFixed(2)))))
       : h('div', { class: 'dark' }, h('div', { style: 'font-size:28px;font-weight:900;line-height:1.3' }, '見送り'), h('p', { class: 'sub', style: 'font-size:14px;margin-top:6px' },
         x.rule.verified ? '割安な目がないので、このレースは買わない' : 'まだオッズを上回る予想ができていないので、どのレースも買いは出さない'))));
+    const F = S.forecast && S.forecast.races[rc.r], notes = [];
+    if (x.before) { const e = Object.entries(x.before).filter(([, b]) => b.ex).sort((a, b) => a[1].ex - b[1].ex); if (e.length > 1 && e[1][1].ex - e[0][1].ex >= 0.02) notes.push(['展示', e[0][0] + '号艇が' + e[0][1].ex.toFixed(2) + 'で一番時計。2番手に' + (e[1][1].ex - e[0][1].ex).toFixed(2) + '秒差']); }
+    if (F) { const df = Object.keys(x.win).map((i) => [i, x.win[i] - F.win[i]]).sort((a, b) => b[1] - a[1]), up = df[0], dn = df[df.length - 1], say = (i) => i + '号艇(前の晩の予想' + Math.round(F.win[i] * 100) + '%、オッズ' + Math.round(x.win[i] * 100) + '%)';
+      if (up[1] >= 0.08) notes.push(['人気', 'みんなは出走表の数字より高く見ている。' + say(up[0])]); if (dn[1] <= -0.08) notes.push(['不人気', 'みんなは出走表の数字より低く見ている。' + say(dn[0])]); }
+    if (notes.length) out.push(h('section', {}, h('h2', {}, '直前で変わったこと'), h('div', { class: 'card' }, notes.map(([l, t], i) => h('div', { class: 'why', style: 'grid-template-columns:52px 1fr' + (i ? '' : ';border-top:0') }, h('b', {}, l), h('p', {}, t))))));
     if (x.skips.length) out.push(h('section', {}, h('h2', {}, '参考：期待値の高い順'), h('p', { style: 'font-size:14px;margin-bottom:8px' }, '確率×オッズ。1を超えないと、買い続けるほど減る計算'),
       h('div', { class: 'card' }, x.skips.map((s) => h('div', { class: 'line skip' }, n(s.t, 'big'), h('span', { class: 'sub', style: 'font-size:14px' }, pct(s.p) + '% × ' + s.o + '倍'), n(s.ev.toFixed(2), 'big'))))));
   }
