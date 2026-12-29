@@ -175,8 +175,9 @@ function viewRace() {
   const out = [h('button', { class: 'back', onclick: () => { S.race = null; S.err = ''; render(); } }, '全レースに戻る'),
     h('div', { class: 'row' }, h('h1', {}, rc.r + 'R ' + rc.name), h('span', {}, closed ? '締切ずみ ' : '締切 ', rc.time)),
     w && w.sky && h('p', { class: 'sub' }, w.sky + '、風' + w.wind + 'm、波' + w.wave + 'cm'), errBox(),
-    h('div', { style: 'margin-top:14px' }, h('button', { class: 'go', disabled: !!S.busy || closed, onclick: () => start(rc.r) },
-      mine ? busyText() : S.busy ? '別のレースを取得中' : closed ? '締め切ったので取得できない' : x ? '最新のオッズで計算し直す' : '直前情報とオッズを取る'))];
+    h('div', { style: 'margin-top:14px' }, h('button', { class: 'go', disabled: !!S.busy, onclick: () => start(rc.r) },
+      mine ? busyText() : S.busy ? '別のレースを取得中' : closed ? '締切後のデータを見る' : x ? '最新のオッズで計算し直す' : '直前情報とオッズを取る'))];
+  if (closed) out.push(h('p', { class: 'sub', style: 'margin-top:6px' }, '締切後に取った分は見るだけ。成績には入らない'));
   if (x) out.push(h('p', { class: 'sub', style: 'margin-top:6px' }, x.at.slice(11, 16) + 'に取得。オッズは' + (x.odds_at || '時刻不明') + (x.odds_at === '締切時' ? 'の確定値' : '時点')));
   if (x && x.state === 'wait') out.push(h('p', { class: 'warn' }, '展示がまだ終わってない。展示のあとにもう一度押して'));
   if (x && x.state !== 'wait') {
