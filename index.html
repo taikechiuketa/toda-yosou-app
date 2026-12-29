@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" media="print" onload="this.media='all'">
 <style>
 :root{--ink:#0F2A33;--sub:#47616A;--ground:#EDF3F4;--card:#fff;--line:#DDE7E9;--buy:#FFD43B;--teal:#006A70;--pale:#BFD6DB}
 *{box-sizing:border-box}
@@ -69,6 +69,7 @@ thead button.who-link{font-size:11px;text-align:center;line-height:1.25;width:10
 .stat{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border-radius:16px;overflow:hidden}.stat div{background:#fff;padding:10px 4px;text-align:center}.stat .num{display:block;font-size:22px;line-height:1.25}
 .spot{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:center;min-height:52px;border-bottom:1px solid var(--line);font-size:14px;line-height:1.45}.spot:last-child{border-bottom:0}
 .why{display:grid;grid-template-columns:40px 1fr;gap:8px;font-size:14px;line-height:1.55;padding:8px 0;border-top:1px solid var(--line)}.why p+p{margin-top:4px}
+#pill{position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:5;background:var(--ink);color:#fff;border-radius:99px;padding:5px 14px;font-size:12px;font-weight:700;white-space:nowrap;box-shadow:0 2px 8px #0F2A3340}#pill.bad{background:#C92A2A}#pill[hidden]{display:none}
 .sub2{display:block;font-size:12px;color:var(--sub);line-height:1.3}
 .pickrow{display:grid;grid-template-columns:44px repeat(6,1fr);gap:6px;align-items:center;margin-top:8px}.pickrow button{min-height:44px;border-radius:9px;text-align:center;font-size:19px;background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px #8FA5AB}
 .pickrow button[aria-pressed=true].b1{box-shadow:inset 0 0 0 3px var(--ink);background:#fff}.pickrow button[aria-pressed=true].b2{background:#16191B;color:#fff}.pickrow button[aria-pressed=true].b3{background:#C92A2A;color:#fff}.pickrow button[aria-pressed=true].b4{background:#1C5FBF;color:#fff}.pickrow button[aria-pressed=true].b5{background:#FFD43B}.pickrow button[aria-pressed=true].b6{background:#1E7A3C;color:#fff}
@@ -90,6 +91,7 @@ nav button[aria-current=page]{color:var(--ink);font-weight:900;box-shadow:inset 
 </style>
 </head>
 <body>
+<div id="pill" role="status" hidden></div>
 <main class="wrap" id="main"></main>
 <nav aria-label="メニュー"><div>
 <button data-tab="today">今日</button><button data-tab="review">振り返り</button><button data-tab="record">成績</button><button data-tab="setup">設定</button>
@@ -99,7 +101,7 @@ nav button[aria-current=page]{color:var(--ink);font-weight:900;box-shadow:inset 
 const API = 'https://api.github.com/repos/';
 const store = { get(k) { try { return localStorage.getItem('toda.' + k) || ''; } catch { return ''; } }, set(k, v) { try { v ? localStorage.setItem('toda.' + k, v) : localStorage.removeItem('toda.' + k); return true; } catch { return false; } } };
 const cfg = { repo: store.get('repo') || 'taikechiuketa/toda-yosou', token: store.get('token') };
-const S = { tab: 'today', race: null, prog: null, runs: {}, record: null, test: null, err: '', busy: {}, results: null, card: null, racers: null, racer: null, list: false, view: '', days: null, day: '', reviews: {}, openR: 0, shift: 0, spots: null, forecast: null, motors: null, motor: null, sort: 'form', picks: {}, duel: null, spotRec: null, pick: {}, noteNames: new Set(), notes: {}, noteDraft: {}, sending: {}, sent: {}, loaded: false };
+const S = { tab: 'today', race: null, prog: null, runs: {}, record: null, test: null, err: '', busy: {}, results: null, card: null, racers: null, racer: null, list: false, view: '', days: null, day: '', reviews: {}, openR: 0, shift: 0, spots: null, forecast: null, motors: null, motor: null, sort: 'form', picks: {}, duel: null, spotRec: null, pick: {}, noteNames: new Set(), notes: {}, noteDraft: {}, sending: {}, sent: {}, stale: '', fresh: false, failed: false, noBulk: false, how: '', took: '', last: 0, loaded: false };
 const $main = document.getElementById('main');
 
 // 画面の部品。文字はすべてテキストとして入れる
@@ -136,28 +138,69 @@ const ymd = (shift = 0) => new Date(Date.now() + (9 + 24 * shift) * 3600e3).toIS
 const passed = (t) => { if (S.shift) return false; const x = jst().slice(11, 16); return x >= t.padStart(5, '0'); };
 
 const dirOf = async (p) => { const x = await gh('/contents/' + p, { missing: true }); return Array.isArray(x) ? x : []; };
+// 1回の問い合わせで、その日のファイルをまとめて受け取る(GraphQL)
+const SUM = { test: 'test', reviews: 'reviewsList', picks: 'picksSum', spots: 'spotsSum' };
+async function fetchBulk(d) {
+  const [owner, name] = cfg.repo.split('/'), tree = '{... on Tree{entries{name object{... on Blob{text isTruncated}}}}}', blob = '{... on Blob{text isTruncated}}';
+  const app = ['test', 'reviews', 'picks', 'spots'], y = ymd(-1);
+  const q = 'query($o:String!,$n:String!,$day:String!,$pk:String!,$r0:String!,$r1:String!){repository(owner:$o,name:$n){day:object(expression:$day)' + tree + ' pk:object(expression:$pk)' + tree + ' notes:object(expression:"main:data/notes"){... on Tree{entries{name}}} r0:object(expression:$r0)' + blob + ' r1:object(expression:$r1)' + blob + ' '
+    + app.map((a) => a + ':object(expression:"main:data/app/' + a + '.json")' + blob).join(' ') + '}}';
+  const res = await fetch('https://api.github.com/graphql', { method: 'POST', cache: 'no-store', headers: { Authorization: 'Bearer ' + cfg.token, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query: q, variables: { o: owner, n: name, day: 'main:data/live/' + d, pk: 'main:data/picks/' + d, r0: 'main:data/app/review/' + ymd() + '.json', r1: 'main:data/app/review/' + y + '.json' } }) });
+  if (!res.ok) throw new Error('bulk ' + res.status);
+  const j = await res.json(), R = j.data && j.data.repository;
+  if (!R || j.errors || !R.test || !R.test.text) throw new Error('bulk');
+  const read = async (o, path) => !o ? null : o.isTruncated || o.text == null ? file(path) : JSON.parse(o.text);
+  const x = { runs: {}, pk: {}, dayReviews: {}, notes: ((R.notes && R.notes.entries) || []).map((f) => f.name) }, day = {};
+  for (const f of (R.day && R.day.entries) || []) if (f.name.endsWith('.json')) day[f.name.slice(0, -5)] = await read(f.object, 'data/live/' + d + '/' + f.name);
+  for (const k in day) if (/^\d+$/.test(k) && day[k]) x.runs[k] = day[k].runs;
+  for (const f of (R.pk && R.pk.entries) || []) { const v = await read(f.object, 'data/picks/' + d + '/' + f.name); if (v) x.pk[d + '-' + v.r] = v.saves; }
+  for (const a of app) x[SUM[a]] = await read(R[a], 'data/app/' + a + '.json');
+  for (const [k, dd] of [['r0', ymd()], ['r1', y]]) if (R[k]) x.dayReviews[dd] = await read(R[k], 'data/app/review/' + dd + '.json');
+  return { ...x, day, how: 'まとめて1回' };
+}
+// 上が使えないときの、1ファイルずつ取る方法
+async function fetchEach(d) {
+  const app = ['test', 'reviews', 'picks', 'spots'], names = ['program', 'results', 'card', 'racers', 'spots', 'forecast', 'motors'];
+  const [A, D, live, pk, notes] = await Promise.all([Promise.all(app.map((a) => file('data/app/' + a + '.json'))), Promise.all(names.map((a) => file('data/live/' + d + '/' + a + '.json'))), dirOf('data/live/' + d), dirOf('data/picks/' + d), dirOf('data/notes')]);
+  const x = { runs: {}, pk: {}, dayReviews: {}, notes: notes.map((f) => f.name), day: Object.fromEntries(names.map((a, i) => [a, D[i]])) };
+  app.forEach((a, i) => { x[SUM[a]] = A[i]; });
+  await Promise.all([...live.filter((f) => /^\d+\.json$/.test(f.name)).map(async (f) => { const j = await file(f.path); if (j) x.runs[j.r] = j.runs; }), ...pk.map(async (f) => { const j = await file(f.path); if (j) x.pk[d + '-' + j.r] = j.saves; })]);
+  return { ...x, how: '1つずつ' };
+}
+function apply(x) {
+  const D = x.day;
+  Object.assign(S, { prog: D.program || null, results: D.results || null, card: D.card || null, racers: D.racers || null, forecast: D.forecast || null, motors: D.motors || null, spots: D.spots ? D.spots.races : null,
+    test: x.test, days: x.reviewsList, duel: x.picksSum, spotRec: x.spotsSum, runs: x.runs, noteNames: new Set(x.notes.map((f) => f.replace('.json', ''))), loaded: true });
+  Object.assign(S.picks, x.pk); Object.assign(S.reviews, x.dayReviews);
+}
+// 前回の内容(この端末の中)を先に出し、裏で最新に入れ替える
+const cacheKey = () => 'cache' + S.shift;
+function readCache(d) { try { const c = JSON.parse(store.get(cacheKey())); return c && c.v === 1 && c.d === d && c.repo === cfg.repo ? c : null; } catch { return null; } }
+function pill() {
+  const el = document.getElementById('pill'), t = S.stale;
+  el.hidden = !S.fresh && !(S.failed && t); el.className = S.failed && !S.fresh ? 'bad' : '';
+  el.textContent = S.fresh ? (t ? '更新中(今は' + t + 'の内容)' : '更新中') : '更新できなかった(' + t + 'の内容)';
+}
+let seq = 0;
 async function load() {
   if (!cfg.token) { S.tab = 'setup'; return render(); }
+  const me = ++seq, d = ymd(S.shift), t0 = performance.now();
   S.err = '';
+  if (!S.loaded) { const c = readCache(d); if (c) { apply(c.x); S.stale = c.at; render(); } }
+  S.fresh = true; S.failed = false; pill();
   try {
-    const sh = S.shift, d = ymd(sh);
-    const [prog, list, record, test, results, card, racers, days, spots, duel, spotRec, forecast, motors, pickList, noteList] = await Promise.all([
-      file('data/live/' + d + '/program.json'),
-      gh('/contents/data/live/' + d, { missing: true, }).catch(() => null),
-      file('data/app/record.json'), file('data/app/test.json'), file('data/live/' + d + '/results.json'), file('data/live/' + d + '/card.json'), file('data/live/' + d + '/racers.json'), file('data/app/reviews.json'),
-      file('data/live/' + d + '/spots.json'), file('data/app/picks.json'), file('data/app/spots.json'), file('data/live/' + d + '/forecast.json'), file('data/live/' + d + '/motors.json'), dirOf('data/picks/' + d), dirOf('data/notes')]);
-    const picks = {};
-    await Promise.all(pickList.map(async (f) => { const j = await file(f.path); if (j) picks[d + '-' + j.r] = j.saves; }));
-    const runs = {};
-    const rs = (Array.isArray(list) ? list : []).filter((f) => /^\d+\.json$/.test(f.name));
-    await Promise.all(rs.map(async (f) => { const j = await file(f.path); if (j) runs[j.r] = j.runs; }));
-    if (sh !== S.shift) return;
-    Object.assign(S, { prog, record, test, results, card, racers, days, runs, reviews: {}, forecast, motors, spots: spots && spots.races, duel, spotRec, noteNames: new Set(noteList.map((f) => f.name.replace('.json', ''))) });
-    Object.assign(S.picks, picks);
-    if (S.tab === 'review') await openDay(S.day);
-  } catch (e) { S.err = e.message; }
-  S.loaded = true;
+    let x;
+    if (S.noBulk) x = await fetchEach(d);
+    else try { x = await fetchBulk(d); } catch (e) { x = await fetchEach(d); S.noBulk = true; }
+    if (me !== seq) return;
+    apply(x);
+    S.stale = jst().slice(11, 16); S.how = x.how; S.took = ((performance.now() - t0) / 1000).toFixed(1);
+    store.set(cacheKey(), JSON.stringify({ v: 1, d, repo: cfg.repo, at: S.stale, x }));
+  } catch (e) { if (me !== seq) return; S.failed = true; if (!S.stale || !S.loaded) S.err = e.message; else if (/キー|断られた/.test(e.message)) S.err = e.message; }
+  S.fresh = false; S.loaded = true; S.last = Date.now(); pill();
   render();
+  if (S.tab === 'review') openDay(S.day);
 }
 
 // 画面の行き来。端末の戻る操作でも1つ前の画面に戻れるように、履歴に積む
@@ -176,7 +219,7 @@ addEventListener('popstate', (e) => {
   const shift = S.shift; depth = e.state.depth || 0;
   for (const k of KEYS) S[k] = e.state[k];
   S.err = '';
-  if (S.shift !== shift) { S.loaded = false; load(); }
+  if (S.shift !== shift) { S.loaded = false; S.prog = null; S.stale = ''; load(); }
   render(); scrollTo(0, e.state.y || 0);
   if (S.tab === 'review' && !S.reviews[S.day]) openDay(S.day);
 });
@@ -241,8 +284,8 @@ function stateTag(rc) {
 
 function viewToday() {
   const p = S.prog;
-  const head = [h('div', { class: 'row' }, h('h1', {}, '戸田予想'), h('button', { class: 'back', onclick: () => { S.loaded = false; render(); load(); } }, '更新')),
-    h('div', { class: 'seg', role: 'group', 'aria-label': '日付', style: 'margin:10px 0 12px' }, [0, 1].map((k) => h('button', { 'aria-pressed': String(S.shift === k), onclick: () => { if (S.shift === k) return; Object.assign(S, { loaded: false, prog: null }); go({ shift: k }, true); load(); } }, (k ? '明日 ' : '今日 ') + md(ymd(k)))))];
+  const head = [h('div', { class: 'row' }, h('h1', {}, '戸田予想'), h('button', { class: 'back', onclick: () => load() }, '更新')),
+    h('div', { class: 'seg', role: 'group', 'aria-label': '日付', style: 'margin:10px 0 12px' }, [0, 1].map((k) => h('button', { 'aria-pressed': String(S.shift === k), onclick: () => { if (S.shift === k) return; Object.assign(S, { loaded: false, prog: null, stale: '' }); go({ shift: k }, true); load(); } }, (k ? '明日 ' : '今日 ') + md(ymd(k)))))];
   if (!S.loaded) return [head, h('p', { class: 'sub' }, '読み込み中')];
   if (!p && S.shift) return [head, errBox(), h('section', { class: 'card pad' }, h('p', {}, '明日の出走表はまだない'), h('p', { class: 'sub' }, '毎晩8時ごろに自動で入る。戸田の開催がない日は、その表示になる'))];
   if (!p) return [head, errBox(), h('section', { class: 'card pad' }, h('p', {}, '今日の出走表がまだない。下のボタンで読み込めるよ'), h('p', { class: 'sub' }, '戸田の開催がない日は、その表示になる')),
@@ -253,7 +296,7 @@ function viewToday() {
     next ? h('section', {}, h('button', { class: 'dark', style: 'display:block;width:100%', onclick: () => open(next.r) },
       h('div', { class: 'row sub' }, h('span', {}, '次のレース'), h('span', {}, '締切 ' + next.time + ' ', timer(next.time))),
       h('div', { class: 'row', style: 'align-items:center;margin-top:8px' }, h('span', {}, h('span', { class: 'num', style: 'font-size:46px;line-height:1;margin-right:10px' }, next.r + 'R'), next.name), stateTag(next)),
-      h('p', { style: 'margin-top:12px;font-size:14px' }, 'ひらいて直前情報を見る'))) : done ? h('section', { class: 'card pad' }, h('b', {}, '今日のレースは全部締め切った'), h('div', { class: 'row', style: 'margin-top:6px;justify-content:flex-start;gap:20px' }, h('button', { class: 'back', onclick: () => { go({ tab: 'review', openR: 0 }); openDay(''); } }, '今日を振り返る'), h('button', { class: 'back', onclick: () => { Object.assign(S, { loaded: false, prog: null }); go({ shift: 1 }, true); load(); } }, '明日の出走表を見る'))) : null,
+      h('p', { style: 'margin-top:12px;font-size:14px' }, 'ひらいて直前情報を見る'))) : done ? h('section', { class: 'card pad' }, h('b', {}, '今日のレースは全部締め切った'), h('div', { class: 'row', style: 'margin-top:6px;justify-content:flex-start;gap:20px' }, h('button', { class: 'back', onclick: () => { go({ tab: 'review', openR: 0 }); openDay(''); } }, '今日を振り返る'), h('button', { class: 'back', onclick: () => { Object.assign(S, { loaded: false, prog: null, stale: '' }); go({ shift: 1 }, true); load(); } }, '明日の出走表を見る'))) : null,
     (S.busy.all || p.races.some((r) => passed(r.time) && !(resultOf(r.r) && (S.runs[r.r] || []).some((x) => x.odds_at === '締切時')))) && h('section', {}, h('button', { class: 'go', disabled: !!S.busy.all, onclick: () => start('all') }, S.busy.all ? busyText('all', '数分かかる') : '締切ずみのレースをまとめて取得'),
       h('p', { class: 'sub', style: 'margin-top:6px' }, S.busy.all ? '先に着順と払戻、そのあと展示とオッズが入る。他のレースのボタンも使える' : S.results && S.results.at ? '着順と払戻は' + S.results.at.slice(11, 16) + '時点' : '着順、払戻、展示、確定オッズが入る')),
     S.racers && h('section', { class: 'card', style: 'margin-top:14px' }, h('button', { class: 'race', style: 'grid-template-columns:1fr auto', onclick: () => go({ list: true }) }, h('b', {}, '出場選手を見る'), h('span', { class: 'sub' }, Object.keys(S.racers.racers).length + '人')), S.motors && h('button', { class: 'race', style: 'grid-template-columns:1fr auto', onclick: () => go({ motor: 'all' }) }, h('b', {}, 'モーターの調子を見る'), h('span', { class: 'sub' }, Object.values(S.motors.motors).filter((v) => v.tag === '隠れ好調').length ? '隠れ好調 ' + Object.values(S.motors.motors).filter((v) => v.tag === '隠れ好調').length + '基' : ''))),
@@ -537,18 +580,21 @@ function viewSetup() {
       if (!k && !cfg.token) { S.err = 'アクセスキーを入れて'; return render(); }
       cfg.repo = r; if (k) cfg.token = k;
       const saved = store.set('repo', r) && store.set('token', cfg.token);
-      S.tab = 'today'; S.race = null; S.loaded = false; render(); load().then(() => { if (!saved && !S.err) { S.err = 'このブラウザには保存できなかった。閉じると設定が消える'; render(); } });
+      S.tab = 'today'; S.race = null; S.loaded = false; S.noBulk = false; render(); load().then(() => { if (!saved && !S.err) { S.err = 'このブラウザには保存できなかった。閉じると設定が消える'; render(); } });
     } }, '保存して始める')),
-    cfg.token && h('button', { class: 'back', style: 'margin-top:12px', onclick: () => { store.set('token', ''); cfg.token = ''; Object.assign(S, { prog: null, runs: {}, results: null, card: null, racers: null, days: null, reviews: {}, record: null, test: null, err: '' }); render(); } }, 'このスマホからキーを消す'))];
+    cfg.token && h('button', { class: 'back', style: 'margin-top:12px', onclick: () => { store.set('token', ''); store.set('cache0', ''); store.set('cache1', ''); cfg.token = ''; Object.assign(S, { prog: null, runs: {}, results: null, card: null, racers: null, days: null, reviews: {}, record: null, test: null, err: '' }); render(); } }, 'このスマホからキーを消す')),
+    S.how && h('p', { class: 'sub', style: 'margin-top:12px' }, '読み込み方: ' + S.how + '、前回は' + S.took + '秒')];
 }
 
 function render() {
   const v = S.tab === 'setup' ? viewSetup() : S.racer && info(S.racer) ? viewRacer() : S.motor && S.motors ? (S.motor === 'all' || !S.motors.motors[S.motor] ? viewMotors() : viewMotor()) : S.tab === 'review' ? viewReview() : S.list && S.racers ? viewList() : S.tab === 'record' ? viewRecord() : S.race && S.prog && S.prog.held ? viewRace() : viewToday();
+  const act = document.activeElement, keep = act && act.id && $main.contains(act) ? [act.id, act.selectionStart, act.selectionEnd] : null;
   $main.replaceChildren(...v.flat(3).filter(Boolean));
+  if (keep) { const el = document.getElementById(keep[0]); if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(keep[1], keep[2]); } catch { /* 選べない欄 */ } } }
   document.querySelectorAll('nav button').forEach((b) => b.dataset.tab === S.tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
 }
 document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => { go({ tab: b.dataset.tab, race: null, racer: null, motor: null, list: false, openR: 0 }, S.tab === b.dataset.tab); if (S.tab === 'review' && S.loaded) openDay(''); }));
-document.addEventListener('visibilitychange', () => { if (!document.hidden && cfg.token && !Object.keys(S.busy).length && S.tab !== 'setup') load(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && cfg.token && !Object.keys(S.busy).length && S.tab !== 'setup' && Date.now() - S.last > 20000) load(); });
 history.replaceState(snap(0), '');
 render(); load();
 </script>
