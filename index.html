@@ -99,7 +99,7 @@ nav button[aria-current=page]{color:var(--ink);font-weight:900;box-shadow:inset 
 const API = 'https://api.github.com/repos/';
 const store = { get(k) { try { return localStorage.getItem('toda.' + k) || ''; } catch { return ''; } }, set(k, v) { try { v ? localStorage.setItem('toda.' + k, v) : localStorage.removeItem('toda.' + k); return true; } catch { return false; } } };
 const cfg = { repo: store.get('repo') || 'taikechiuketa/toda-yosou', token: store.get('token') };
-const S = { tab: 'today', race: null, prog: null, runs: {}, record: null, test: null, err: '', busy: {}, results: null, card: null, racers: null, racer: null, list: false, view: '', days: null, day: '', reviews: {}, openR: 0, shift: 0, spots: null, forecast: null, picks: {}, duel: null, spotRec: null, pick: {}, noteNames: new Set(), notes: {}, noteDraft: {}, sending: {}, sent: {}, loaded: false };
+const S = { tab: 'today', race: null, prog: null, runs: {}, record: null, test: null, err: '', busy: {}, results: null, card: null, racers: null, racer: null, list: false, view: '', days: null, day: '', reviews: {}, openR: 0, shift: 0, spots: null, forecast: null, motors: null, motor: null, sort: 'form', picks: {}, duel: null, spotRec: null, pick: {}, noteNames: new Set(), notes: {}, noteDraft: {}, sending: {}, sent: {}, loaded: false };
 const $main = document.getElementById('main');
 
 // 画面の部品。文字はすべてテキストとして入れる
@@ -141,18 +141,18 @@ async function load() {
   S.err = '';
   try {
     const sh = S.shift, d = ymd(sh);
-    const [prog, list, record, test, results, card, racers, days, spots, duel, spotRec, forecast, pickList, noteList] = await Promise.all([
+    const [prog, list, record, test, results, card, racers, days, spots, duel, spotRec, forecast, motors, pickList, noteList] = await Promise.all([
       file('data/live/' + d + '/program.json'),
       gh('/contents/data/live/' + d, { missing: true, }).catch(() => null),
       file('data/app/record.json'), file('data/app/test.json'), file('data/live/' + d + '/results.json'), file('data/live/' + d + '/card.json'), file('data/live/' + d + '/racers.json'), file('data/app/reviews.json'),
-      file('data/live/' + d + '/spots.json'), file('data/app/picks.json'), file('data/app/spots.json'), file('data/live/' + d + '/forecast.json'), dirOf('data/picks/' + d), dirOf('data/notes')]);
+      file('data/live/' + d + '/spots.json'), file('data/app/picks.json'), file('data/app/spots.json'), file('data/live/' + d + '/forecast.json'), file('data/live/' + d + '/motors.json'), dirOf('data/picks/' + d), dirOf('data/notes')]);
     const picks = {};
     await Promise.all(pickList.map(async (f) => { const j = await file(f.path); if (j) picks[d + '-' + j.r] = j.saves; }));
     const runs = {};
     const rs = (Array.isArray(list) ? list : []).filter((f) => /^\d+\.json$/.test(f.name));
     await Promise.all(rs.map(async (f) => { const j = await file(f.path); if (j) runs[j.r] = j.runs; }));
     if (sh !== S.shift) return;
-    Object.assign(S, { prog, record, test, results, card, racers, days, runs, reviews: {}, forecast, spots: spots && spots.races, duel, spotRec, noteNames: new Set(noteList.map((f) => f.name.replace('.json', ''))) });
+    Object.assign(S, { prog, record, test, results, card, racers, days, runs, reviews: {}, forecast, motors, spots: spots && spots.races, duel, spotRec, noteNames: new Set(noteList.map((f) => f.name.replace('.json', ''))) });
     Object.assign(S.picks, picks);
     if (S.tab === 'review') await openDay(S.day);
   } catch (e) { S.err = e.message; }
@@ -161,7 +161,7 @@ async function load() {
 }
 
 // 画面の行き来。端末の戻る操作でも1つ前の画面に戻れるように、履歴に積む
-const KEYS = ['tab', 'race', 'racer', 'list', 'view', 'day', 'openR', 'shift'];
+const KEYS = ['motor', 'sort', 'tab', 'race', 'racer', 'list', 'view', 'day', 'openR', 'shift'];
 const snap = (depth) => ({ depth, ...Object.fromEntries(KEYS.map((k) => [k, S[k]])) });
 let depth = 0;
 function go(patch, replace) {
@@ -256,7 +256,7 @@ function viewToday() {
       h('p', { style: 'margin-top:12px;font-size:14px' }, 'ひらいて直前情報を見る'))) : done ? h('section', { class: 'card pad' }, h('b', {}, '今日のレースは全部締め切った'), h('div', { class: 'row', style: 'margin-top:6px;justify-content:flex-start;gap:20px' }, h('button', { class: 'back', onclick: () => { go({ tab: 'review', openR: 0 }); openDay(''); } }, '今日を振り返る'), h('button', { class: 'back', onclick: () => { Object.assign(S, { loaded: false, prog: null }); go({ shift: 1 }, true); load(); } }, '明日の出走表を見る'))) : null,
     (S.busy.all || p.races.some((r) => passed(r.time) && !(resultOf(r.r) && (S.runs[r.r] || []).some((x) => x.odds_at === '締切時')))) && h('section', {}, h('button', { class: 'go', disabled: !!S.busy.all, onclick: () => start('all') }, S.busy.all ? busyText('all', '数分かかる') : '締切ずみのレースをまとめて取得'),
       h('p', { class: 'sub', style: 'margin-top:6px' }, S.busy.all ? '先に着順と払戻、そのあと展示とオッズが入る。他のレースのボタンも使える' : S.results && S.results.at ? '着順と払戻は' + S.results.at.slice(11, 16) + '時点' : '着順、払戻、展示、確定オッズが入る')),
-    S.racers && h('section', { class: 'card', style: 'margin-top:14px' }, h('button', { class: 'race', style: 'grid-template-columns:1fr auto', onclick: () => go({ list: true }) }, h('b', {}, '出場選手を見る'), h('span', { class: 'sub' }, Object.keys(S.racers.racers).length + '人'))),
+    S.racers && h('section', { class: 'card', style: 'margin-top:14px' }, h('button', { class: 'race', style: 'grid-template-columns:1fr auto', onclick: () => go({ list: true }) }, h('b', {}, '出場選手を見る'), h('span', { class: 'sub' }, Object.keys(S.racers.racers).length + '人')), S.motors && h('button', { class: 'race', style: 'grid-template-columns:1fr auto', onclick: () => go({ motor: 'all' }) }, h('b', {}, 'モーターの調子を見る'), h('span', { class: 'sub' }, Object.values(S.motors.motors).filter((v) => v.tag === '隠れ好調').length ? '隠れ好調 ' + Object.values(S.motors.motors).filter((v) => v.tag === '隠れ好調').length + '基' : ''))),
     h('section', {}, h('h2', {}, '全' + p.races.length + 'レース'), h('div', { class: 'card' }, p.races.map((r) =>
       h('button', { class: 'race', onclick: () => open(r.r) }, n(r.r + 'R', 'big'), h('span', { class: 'num sub', style: 'font-size:16px' }, r.time), h('span', { style: 'line-height:1.35;padding:5px 0' }, r.name, rowNote(r)), stateTag(r)))))];
 }
@@ -307,6 +307,26 @@ const forecastBox = (rc, add) => { const F = S.forecast, v = F && F.races[rc.r];
     h('p', { class: 'sub', style: 'margin-top:4px' }, '出走表だけの予想で、展示とオッズは入っていない。過去' + F.test.races + 'レースで試すと、5点買いの的中は' + F.test.hit5 + '%、回収率は' + F.test.roi5 + '%'),
     add ? h('button', { class: 'ghost', disabled: !fresh.length, onclick: () => { add.bets.push(...fresh.map((x) => x.t)); render(); } }, fresh.length ? 'この' + fresh.length + '点を自分の買い目に足す' : '自分の買い目に入っている') : null); };
 
+// モーターの調子
+const plus = (v) => v == null ? '-' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1);
+const tagChip = (t) => t ? h('span', { class: 'chip' + (t.includes('好調') ? ' mid' : ' big') }, t) : null;
+function viewMotors() {
+  const M = S.motors, key = { form: (v) => v.form ?? -99, rate2: (v) => v.rate2, exr: (v) => -(v.exr ?? 9) }[S.sort];
+  const rs = Object.entries(M.motors).sort((a, b) => key(b[1]) - key(a[1]));
+  return [back('全レースに戻る', () => goBack({ motor: null })), h('h1', {}, 'モーターの調子'),
+    h('p', { style: 'font-size:14px;margin-top:6px' }, '調子は、選手の腕と枠から見込まれるより、どれだけ多く2着以内に入ったか。直近30走で計算'),
+    h('div', { class: 'seg', role: 'group', 'aria-label': '並べ替え' }, [['form', '調子'], ['rate2', '2連率'], ['exr', '展示']].map(([k, l]) => h('button', { 'aria-pressed': String(S.sort === k), onclick: () => { S.sort = k; history.replaceState(snap(depth), ''); render(); } }, l + '順'))),
+    h('section', { class: 'card', style: 'margin-top:14px' }, rs.map(([m, v]) => h('button', { class: 'race', style: 'grid-template-columns:38px 1fr 64px 58px;min-height:60px', onclick: () => go({ motor: m }) }, n(m, 'big'), h('span', { style: 'line-height:1.4' }, v.name, ' ', tagChip(v.tag), h('span', { class: 'sub2' }, v.runs.map(([r, i]) => r + 'R ' + i + '号艇').join('、'))), h('span', { class: 'r sub', style: 'line-height:1.35' }, S.sort === 'exr' ? ['展示平均', h('br'), n((v.exr ?? '-') + '位')] : ['2連率', h('br'), n(v.rate2.toFixed(1) + '%')]), n(plus(v.form), 'big r')))),
+    h('p', { class: 'sub', style: 'margin-top:8px' }, md(M.from) + '以降の戸田の結果から。走数が少ないものは0に寄せてある。12/29までの検証では、調子のいいモーターは腕と枠の見込みより多く連に絡んだけど、オッズはそれをほぼ織り込んでいた')];
+}
+function viewMotor() {
+  const v = S.motors.motors[S.motor];
+  return [back('戻る', () => goBack({ motor: 'all' })), h('div', { class: 'row', style: 'justify-content:flex-start' }, h('h1', {}, 'モーター' + S.motor), tagChip(v.tag)), h('p', {}, '使う選手は ', who(v)),
+    h('section', {}, h('div', { class: 'stat' }, [['調子', plus(v.form)], ['2連率', v.rate2.toFixed(1) + '%'], ['展示の平均順位', v.exr != null ? v.exr + '位' : '-']].map(([l, x]) => h('div', {}, n(x), h('span', { class: 'sub' }, l)))), h('p', { class: 'sub', style: 'margin-top:6px' }, '直近' + v.n + '走で2着以内が' + v.top2 + '回')),
+    h('section', {}, h('h2', {}, '今回の出走'), h('div', { class: 'card' }, v.runs.map(([r, i]) => h('button', { class: 'race', style: 'grid-template-columns:42px 34px 1fr', onclick: () => go({ motor: null, race: r, view: '' }) }, n(r + 'R', 'big'), boat(i), h('span', {}, S.prog.races.find((x) => x.r === r).name))))),
+    v.last.length ? h('section', {}, h('h2', {}, '最近の走り'), h('table', {}, h('thead', {}, h('tr', {}, ['日付', '枠', '展示', '順位', '着順'].map((t) => h('th', { scope: 'col', style: 'font-size:12px' }, t)))), h('tbody', {}, v.last.map((x) => h('tr', {}, h('td', { style: 'font-size:14px;white-space:nowrap' }, md(x.d) + ' ' + x.r + 'R'), h('td', {}, h('span', { class: 'mini' }, boat(x.frame))), h('td', {}, x.ex.toFixed(2)), h('td', {}, x.exr + '位'), h('td', { class: x.rank === '01' ? 'best' : null }, /^\d+$/.test(x.rank) ? +x.rank + '着' : x.rank)))))) : null];
+}
+
 const saveOf = (key) => (S.picks[key] || []).filter((x) => !x.late).slice(-1)[0];
 function pickBox(rc) {
   const key = ymd(S.shift) + '-' + rc.r, saved = saveOf(key), closed = passed(rc.time), res = resultOf(rc.r);
@@ -352,7 +372,7 @@ function cardTable(rc) {
     row('級別', get((b) => b.cls)), row('支部', get((b) => b.branch)), row('年齢', get((b) => b.age)), row('体重', get((b) => b.kg), one),
     h('tr', {}, h('th', { scope: 'row' }, 'F・L'), get((b) => b).map((b) => h('td', { class: b.f || b.l ? 'f' : null }, b.f || b.l ? (b.f ? 'F' + b.f : '') + (b.l ? 'L' + b.l : '') : '-'))),
     row('平均ST', get((b) => b.st), two, 'low'),
-    grp('全国'), rates('nat'), grp('当地(戸田)'), rates('loc', true), grp('モーター'), gear('motor'), grp('ボート'), gear('boat'),
+    grp('全国'), rates('nat'), grp('当地(戸田)'), rates('loc', true), grp('モーター'), gear('motor'), S.motors ? row('調子', get((b) => { const m = S.motors.motors[b.motor[0]]; return m ? m.form : null; }), plus, 'high') : null, grp('ボート'), gear('boat'),
     days.length ? [grp('今節成績(着順、進入コース、ST)'), days.map((d) => h('tr', {}, h('th', { scope: 'row' }, d + '日目'), ids.map((i) => { const r = B[i].hist.filter((x) => x.day === d);
       return h('td', { style: 'vertical-align:top' }, r.length ? r.map((x) => h('span', { class: 'run' }, h('b', {}, x.rank || '-'), h('i', {}, x.course + 'コ ' + x.st))) : '-'); })))] : null,
     T && T.from ? [grp('戸田でこのコースに入ったとき'), row('出走', ids.map((i) => { const c = td(i); return c ? c[0] : null; })), row('1着', ids.map((i) => { const c = td(i); return c ? c[1] : null; })), row('3着内', ids.map((i) => { const c = td(i); return c ? c[3] : null; })), row('平均ST', ids.map((i) => { const c = td(i); return c ? c[4] : null; }), two)] : null)),
@@ -523,11 +543,11 @@ function viewSetup() {
 }
 
 function render() {
-  const v = S.tab === 'setup' ? viewSetup() : S.racer && info(S.racer) ? viewRacer() : S.tab === 'review' ? viewReview() : S.list && S.racers ? viewList() : S.tab === 'record' ? viewRecord() : S.race && S.prog && S.prog.held ? viewRace() : viewToday();
+  const v = S.tab === 'setup' ? viewSetup() : S.racer && info(S.racer) ? viewRacer() : S.motor && S.motors ? (S.motor === 'all' || !S.motors.motors[S.motor] ? viewMotors() : viewMotor()) : S.tab === 'review' ? viewReview() : S.list && S.racers ? viewList() : S.tab === 'record' ? viewRecord() : S.race && S.prog && S.prog.held ? viewRace() : viewToday();
   $main.replaceChildren(...v.flat(3).filter(Boolean));
   document.querySelectorAll('nav button').forEach((b) => b.dataset.tab === S.tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
 }
-document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => { go({ tab: b.dataset.tab, race: null, racer: null, list: false, openR: 0 }, S.tab === b.dataset.tab); if (S.tab === 'review' && S.loaded) openDay(''); }));
+document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => { go({ tab: b.dataset.tab, race: null, racer: null, motor: null, list: false, openR: 0 }, S.tab === b.dataset.tab); if (S.tab === 'review' && S.loaded) openDay(''); }));
 document.addEventListener('visibilitychange', () => { if (!document.hidden && cfg.token && !Object.keys(S.busy).length && S.tab !== 'setup') load(); });
 history.replaceState(snap(0), '');
 render(); load();
