@@ -80,6 +80,8 @@ body.has-bar .wrap{padding-bottom:calc(170px + env(safe-area-inset-bottom))}
 .lv{font-size:12px;border-radius:6px;padding:2px 7px;font-weight:700;background:#D5E8E6;color:#004C50;white-space:nowrap}.lv.m{background:#E7ECED;color:#3A525A}.lv.x{background:#FBDCD8;color:#8A1F14}
 .fold{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:48px;font-weight:900;font-size:18px}
 details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;text-decoration:underline;font-size:14px}
+.mlink{min-height:36px;width:100%;text-align:center;text-decoration:underline;text-decoration-color:#8FA5AB;text-underline-offset:3px}
+.scale{position:relative;height:30px;margin:10px 9px 4px}.scale:before{content:'';position:absolute;left:-9px;right:-9px;top:14px;height:3px;border-radius:2px;background:var(--line)}.scale i{position:absolute;top:11px;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:#A9BFC5;opacity:.75}.scale i.avg{top:4px;width:2px;height:23px;margin-left:-1px;border-radius:0;background:var(--sub);opacity:1}.scale i.me{top:6px;width:19px;height:19px;margin-left:-9.5px;background:var(--buy);border:3px solid var(--ink);opacity:1}
 .sub2{display:block;font-size:12px;color:var(--sub);line-height:1.3}
 .pickrow{display:grid;grid-template-columns:44px repeat(6,1fr);gap:6px;align-items:center;margin-top:8px}.pickrow button{min-height:44px;border-radius:9px;text-align:center;font-size:19px;background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px #8FA5AB}
 .pickrow button[aria-pressed=true].b1{box-shadow:inset 0 0 0 3px var(--ink);background:#fff}.pickrow button[aria-pressed=true].b2{background:#16191B;color:#fff}.pickrow button[aria-pressed=true].b3{background:#C92A2A;color:#fff}.pickrow button[aria-pressed=true].b4{background:#1C5FBF;color:#fff}.pickrow button[aria-pressed=true].b5{background:#FFD43B}.pickrow button[aria-pressed=true].b6{background:#1E7A3C;color:#fff}
@@ -401,21 +403,61 @@ const forecastBox = (rc) => { const F = S.forecast, v = F && F.races[rc.r]; if (
 
 // モーターの調子
 const plus = (v) => v == null ? '-' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1);
-const tagChip = (t) => t ? h('span', { class: 'chip' + (t.includes('好調') ? ' mid' : ' big') }, t) : null;
+const tagChip = (t) => t ? h('span', { class: 'chip' + (t.includes('好調') || t === '上向き' ? ' mid' : ' big') }, t) : null;
 function viewMotors() {
   const M = S.motors, key = { form: (v) => v.form ?? -99, rate2: (v) => v.rate2, exr: (v) => -(v.exr ?? 9) }[S.sort];
   const rs = Object.entries(M.motors).sort((a, b) => key(b[1]) - key(a[1]));
-  return [h('p', { style: 'font-size:14px;margin-top:10px' }, '調子は、選手の腕と枠から見込まれるより、どれだけ多く2着以内に入ったか。直近30走で計算'),
+  return [h('p', { style: 'font-size:14px;margin-top:10px' }, '調子は、100回走ると2着以内が見込みより何回多いか。0がふつうで、+10を超えるとかなり良い。番号を押すと詳しく見られる'),
     h('div', { class: 'seg', role: 'group', 'aria-label': '並べ替え' }, [['form', '調子'], ['rate2', '2連率'], ['exr', '展示']].map(([k, l]) => h('button', { 'aria-pressed': String(S.sort === k), onclick: () => { S.sort = k; history.replaceState(snap(depth), ''); render(); } }, l + '順'))),
-    h('section', { class: 'card', style: 'margin-top:14px' }, rs.map(([m, v]) => h('button', { class: 'race', style: 'grid-template-columns:38px 1fr 64px 58px;min-height:60px', onclick: () => go({ motor: m }) }, n(m, 'big'), h('span', { style: 'line-height:1.4' }, v.name, ' ', tagChip(v.tag), h('span', { class: 'sub2' }, v.runs.map(([r, i]) => r + 'R ' + i + '号艇').join('、'))), h('span', { class: 'r sub', style: 'line-height:1.35' }, S.sort === 'exr' ? ['展示平均', h('br'), n((v.exr ?? '-') + '位')] : ['2連率', h('br'), n(v.rate2.toFixed(1) + '%')]), n(plus(v.form), 'big r')))),
+    h('section', { class: 'card', style: 'margin-top:14px' }, rs.map(([m, v]) => h('button', { class: 'race', style: 'grid-template-columns:38px 1fr 64px 58px;min-height:60px', onclick: () => go({ motor: m }) }, n(m, 'big'), h('span', { style: 'line-height:1.4' }, v.name, ' ', tagChip(v.tag || (v.trend === '上向き' ? '上向き' : '')), h('span', { class: 'sub2' }, v.runs.map(([r, i]) => r + 'R ' + i + '号艇').join('、'))), h('span', { class: 'r sub', style: 'line-height:1.35' }, S.sort === 'exr' ? ['展示平均', h('br'), n((v.exr ?? '-') + '位')] : ['2連率', h('br'), n(v.rate2.toFixed(1) + '%')]), n(plus(v.form), 'big r')))),
     h('p', { class: 'sub', style: 'margin-top:8px' }, md(M.from) + '以降の戸田の結果から。走数が少ないものは0に寄せてある。12/29までの検証では、調子のいいモーターは腕と枠の見込みより多く連に絡んだけど、オッズはそれをほぼ織り込んでいた')];
 }
+// 今日のモーターの中での位置。良い側が右になる目盛りと、5段階の言葉で見せる
+const GRADE = [['とても悪い', 'x'], ['悪い', 'x'], ['ふつう', 'm'], ['良い', ''], ['とても良い', '']];
+function standing(key, low) {
+  const all = Object.values(S.motors.motors).map((v) => v[key]).filter((v) => v != null), sign = low ? -1 : 1, mean = all.reduce((a, b) => a + b, 0) / all.length;
+  const sd = Math.sqrt(all.reduce((a, b) => a + (b - mean) ** 2, 0) / all.length) || 1;
+  return (v) => { const z = (v - mean) / sd * sign; return { mean, all, rank: 1 + all.filter((x) => (x - v) * sign > 0).length, g: z >= 1.2 ? 4 : z >= 0.5 ? 3 : z > -0.5 ? 2 : z > -1.2 ? 1 : 0, low }; };
+}
+function meter(title, value, st, v, fmt, text) {
+  if (v == null) return h('section', { class: 'card pad' }, h('b', {}, title), h('p', { class: 'sub' }, '走数が少なくて、まだ出せない'));
+  const lo = Math.min(...st.all), hi = Math.max(...st.all), at = (x) => { const r = (x - lo) / (hi - lo || 1) * 100; return (st.low ? 100 - r : r).toFixed(1) + '%'; };
+  const dot = (x, c) => { const e = h('i', { class: c }); e.style.left = at(x); return e; };
+  return h('section', { class: 'card pad', style: 'margin-top:12px' }, h('div', { class: 'row' }, h('h2', { style: 'margin:0;font-size:16px' }, title), h('span', { class: 'lv ' + GRADE[st.g][1] }, GRADE[st.g][0])),
+    h('div', { class: 'row', style: 'margin-top:2px' }, n(value, 'ev-ink'), h('span', { class: 'sub' }, '今日の' + st.all.length + '基で' + st.rank + '位')),
+    h('div', { class: 'scale', role: 'img', 'aria-label': '平均' + fmt(st.mean) + '、このモーターは' + fmt(v) }, st.all.map((x) => dot(x, '')), dot(st.mean, 'avg'), dot(v, 'me')),
+    h('div', { class: 'row sub', style: 'font-size:12px' }, h('span', {}, '悪い'), h('span', {}, '縦線は平均 ' + fmt(st.mean)), h('span', {}, '良い')), text.map((t) => h('p', { style: 'font-size:14px;margin-top:8px' }, t)));
+}
+// 調子と展示の組み合わせを、予想でどう読むか
+function motorRead(f, e, t) {
+  if (f != null && f <= 2 && t === '上向き') return '30走で見るとふつうかそれ以下でも、直近8走は上向き。今の足を信じるなら、評価を上げてもいい。';
+  if (f != null && f >= 2 && t === '下向き') return '通算の数字は悪くないけど、直近8走は下向き。勢いは落ちている。';
+  if (f == null || e == null) return '走数が少ないので、このモーターだけで評価を変えない方がいい。';
+  const up = f >= 3, dn = f <= 1, fast = e >= 3, slow = e <= 1;
+  if (up && fast) return '展示も速くて、結果も出ている。足は本物とみて、乗る選手の評価を1つ上げてよさそう。';
+  if (up && slow) return '展示は遅めなのに、レースでは結果が出ている。展示タイムだけで見切らない方がいい。';
+  if (up) return '見込み以上に走れている。迷ったときに、この艇を残す理由になる。';
+  if (dn && fast) return '展示は速いのに、結果につながっていない。展示タイムを見て飛びつくのは注意。';
+  if (dn && slow) return '展示も結果も良くない。人気の選手が乗っていても、評価を少し下げたい。';
+  if (dn) return '見込みより走れていない。2連率が高くても、割り引いて考えたい。';
+  if (fast) return '結果はふつうだけど、展示は速め。今日の展示タイムも速ければ、上積みがあるかも。';
+  if (slow) return '結果はふつうで、展示は遅め。足よりも、選手の腕と枠で判断した方がいい。';
+  return '良くも悪くもない。モーターでは差がつかないので、選手の腕と枠で判断したい。';
+}
 function viewMotor() {
-  const v = S.motors.motors[S.motor];
-  return [back('戻る', () => goBack({ motor: null, tab: 'data', data: 'motor' })), h('div', { class: 'row', style: 'justify-content:flex-start' }, h('h1', {}, 'モーター' + S.motor), tagChip(v.tag)), h('p', {}, '使う選手は ', who(v)),
-    h('section', {}, h('div', { class: 'stat' }, [['調子', plus(v.form)], ['2連率', v.rate2.toFixed(1) + '%'], ['展示の平均順位', v.exr != null ? v.exr + '位' : '-']].map(([l, x]) => h('div', {}, n(x), h('span', { class: 'sub' }, l)))), h('p', { class: 'sub', style: 'margin-top:6px' }, '直近' + v.n + '走で2着以内が' + v.top2 + '回')),
+  const M = S.motors, v = M.motors[S.motor], F = v.form != null && standing('form')(v.form), R = standing('rate2')(v.rate2), E = v.exr != null && standing('exr', true)(v.exr), X = M.ex, rate = (k, i) => Math.round(X[k][i] / X[k][0] * 100);
+  const diff = v.exp != null ? v.top2 - v.exp : 0;
+  return [back('戻る', () => goBack({ motor: null, tab: 'data', data: 'motor' })), h('div', { class: 'row', style: 'justify-content:flex-start' }, h('h1', {}, 'モーター' + S.motor), tagChip(v.tag || v.trend)), h('p', {}, '使う選手は ', who(v)),
+    h('section', { class: 'dark', style: 'margin-top:14px' }, h('b', { class: 'sub' }, '予想ではこう読む'), h('p', { style: 'margin-top:4px;font-weight:700' }, motorRead(F ? F.g : null, E ? E.g : null, v.trend))),
+    meter('調子', v.form != null ? plus(v.form) : '-', F, v.form, plus, [h('span', {}, h('b', {}, '意味 '), '100回走ると、2着以内が見込みより何回多いか(少ないか)。0がふつう。'),
+      h('span', {}, h('b', {}, '計算 '), '直近' + v.n + '走で2着以内は' + v.top2 + '回。乗った選手の腕と枠から見込まれるのは' + (v.exp ?? 0).toFixed(1) + '回だから、' + Math.abs(diff).toFixed(1) + '回' + (diff >= 0 ? '多い' : '少ない') + '。これを、新しい走りほど重く見て点数にしている。走数が少ないと偶然で大きく動くので、控えめに直してある。'),
+      v.r8 && h('span', {}, h('b', {}, '最近 '), '直近8走では2着以内が' + v.r8.top2 + '回(見込み' + v.r8.exp.toFixed(1) + '回)。', v.trend ? h('b', {}, v.trend) : '大きな変化なし')].filter(Boolean)),
+    meter('2連率', v.rate2.toFixed(1) + '%', R, v.rate2, (x) => x.toFixed(1) + '%', [h('span', {}, h('b', {}, '意味 '), '2着以内に入った割合。公式の数字で、強い選手が乗ると上がりやすい。調子と食い違うときは、調子の方が最近の足に近い。')]),
+    meter('展示の平均順位', v.exr != null ? v.exr + '位' : '-', E, v.exr, (x) => x.toFixed(1) + '位', [h('span', {}, h('b', {}, '意味 '), '展示タイムが、6艇の中で平均何番目に速かったか。ふつうは3.5位くらいで、小さいほど足が速い。'),
+      X && h('span', {}, h('b', {}, '予想とのつながり '), '戸田では、当日の展示が1位の艇は1着率' + rate(1, 1) + '%、6位の艇は' + rate(6, 1) + '%。普段から速いモーターは、当日も上位に来るかを確かめたい。')].filter(Boolean)),
+    X && h('section', {}, h('h2', {}, '展示の順位と結果'), h('table', {}, h('thead', {}, h('tr', {}, ['当日の展示', '1着', '2着以内', '腕と枠の見込み'].map((t) => h('th', { scope: 'col', style: 'font-size:12px' }, t)))), h('tbody', {}, [1, 2, 3, 4, 5, 6].map((k) => h('tr', {}, h('td', {}, k + '位'), h('td', {}, rate(k, 1) + '%'), h('td', { class: X[k][2] > X[k][3] * 1.05 ? 'best' : null }, rate(k, 2) + '%'), h('td', {}, rate(k, 3) + '%'))))), h('p', { class: 'sub', style: 'margin-top:8px' }, md(M.from) + '以降の戸田。色つきは、腕と枠の見込みよりはっきり多く2着以内に入った順位')),
     h('section', {}, h('h2', {}, '今回の出走'), h('div', { class: 'card' }, v.runs.map(([r, i]) => h('button', { class: 'race', style: 'grid-template-columns:42px 34px 1fr', onclick: () => go({ motor: null, tab: 'today', race: r, view: '' }) }, n(r + 'R', 'big'), boat(i), h('span', {}, S.prog.races.find((x) => x.r === r).name))))),
-    v.last.length ? h('section', {}, h('h2', {}, '最近の走り'), h('table', {}, h('thead', {}, h('tr', {}, ['日付', '枠', '展示', '順位', '着順'].map((t) => h('th', { scope: 'col', style: 'font-size:12px' }, t)))), h('tbody', {}, v.last.map((x) => h('tr', {}, h('td', { style: 'font-size:14px;white-space:nowrap' }, md(x.d) + ' ' + x.r + 'R'), h('td', {}, h('span', { class: 'mini' }, boat(x.frame))), h('td', {}, x.ex.toFixed(2)), h('td', {}, x.exr + '位'), h('td', { class: x.rank === '01' ? 'best' : null }, /^\d+$/.test(x.rank) ? +x.rank + '着' : x.rank)))))) : null];
+    v.last.length ? h('section', {}, h('h2', {}, '最近の走り'), h('table', {}, h('thead', {}, h('tr', {}, ['日付', '枠', '展示', '展示順位', '着順'].map((t) => h('th', { scope: 'col', style: 'font-size:12px' }, t)))), h('tbody', {}, v.last.map((x) => h('tr', {}, h('td', { style: 'font-size:14px;white-space:nowrap' }, md(x.d) + ' ' + x.r + 'R'), h('td', {}, h('span', { class: 'mini' }, boat(x.frame))), h('td', {}, x.ex.toFixed(2)), h('td', {}, x.exr + '位'), h('td', { class: x.rank === '01' ? 'best' : null }, /^\d+$/.test(x.rank) ? +x.rank + '着' : x.rank)))))) : null];
 }
 
 const saveOf = (key) => (S.picks[key] || []).filter((x) => !x.late).slice(-1)[0];
@@ -475,7 +517,7 @@ function cardTable(rc) {
     !S.shift && h('div', { style: 'margin-top:12px' }, h('button', { class: 'go', disabled: !!S.busy.card, onclick: () => start('card') }, S.busy.card ? busyText('card', '3分くらい') : '今日の詳しい出走表を取る'))];
   const no0 = (v) => v ? v : null;
   const rates = (k, none) => [row('勝率', get((b) => none ? no0(b[k][0]) : b[k][0]), two, 'high'), row('2連率', get((b) => none && !b[k][0] ? null : b[k][1]), one, 'high'), row('3連率', get((b) => none && !b[k][0] ? null : b[k][2]), one, 'high')];
-  const gear = (k) => [row('番号', get((b) => b[k][0])), row('2連率', get((b) => b[k][1]), one, 'high'), row('3連率', get((b) => b[k][2]), one, 'high')];
+  const gear = (k) => [k === 'motor' && S.motors ? h('tr', {}, h('th', { scope: 'row' }, '番号'), get((b) => b[k][0]).map((m) => h('td', {}, S.motors.motors[m] ? h('button', { class: 'num mlink', 'aria-label': 'モーター' + m + 'を詳しく見る', onclick: () => go({ motor: String(m) }) }, m) : m ?? '-'))) : row('番号', get((b) => b[k][0])), row('2連率', get((b) => b[k][1]), one, 'high'), row('3連率', get((b) => b[k][2]), one, 'high')];
   const days = [...new Set(ids.flatMap((i) => B[i].hist.map((x) => x.day)))].sort((a, b) => a - b);
   const td = (i) => { const c = T && T.racers[B[i].reg]; return c && c[i] || null; };
   return [h('table', {}, head, h('tbody', {},
