@@ -272,7 +272,7 @@ async function start(race) {
   try {
     await gh('/actions/workflows/live.yml/dispatches', { method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { race: String(race) } }) });
     let ok = false;
-    await sleep(20000);
+    await sleep(race === 'card' || all ? 20000 : 12000);
     while (Date.now() - t0 < (all ? 720000 : race === 'card' ? 420000 : 240000) && !ok) {
       if (race === 0) { const p = await file(dir + 'program.json'); if (p) { if (!S.shift) S.prog = p; ok = true; } }
       else if (race === 'card') { const c = await file(dir + 'card.json'); if (c && Object.keys(c.races).length >= 12) { if (!S.shift) S.card = c; ok = true; } }
@@ -284,11 +284,22 @@ async function start(race) {
         const j = await file(dir + race + '.json');
         if (j && j.runs.length > before) { const [res, card] = await Promise.all([file(dir + 'results.json'), file(dir + 'card.json')]); if (!S.shift) { S.runs[race] = j.runs; S.results = res; S.card = card; if (S.race === race && S.view !== 'pick') S.view = passed((S.prog.races.find((v) => v.r === race) || { time: '99:99' }).time) ? '' : 'live'; } ok = true; }
       }
-      if (!ok) await sleep(all ? 10000 : 5000);
+      if (!ok) await sleep(all ? 10000 : race === 'card' ? 5000 : 2500);
     }
     if (!ok) throw new Error((all ? 'まとめて取得' : '取得') + 'が時間内に終わらなかった。GitHubのActionsで失敗していないか見てみて');
   } catch (e) { S.err = e.message; }
   delete S.busy[race]; render();
+  if (typeof race === 'number' && race && !S.err) freshCard(d);
+}
+// オッズを先に見せて、出走表の今節成績は後から届いた分に差しかえる
+async function freshCard(d) {
+  const at = (c) => JSON.stringify(Object.values((c && c.races) || {}).map((x) => x.at)), old = at(S.card);
+  for (let k = 0; k < 2; k++) {
+    await sleep(15000);
+    const c = await file('data/live/' + d + '/card.json').catch(() => null);
+    if (S.shift || d !== ymd()) return;
+    if (c && at(c) !== old) { S.card = c; if (S.view === 'card') render(); return; }
+  }
 }
 const secs = (k) => Math.round((Date.now() - S.busy[k]) / 1000);
 setInterval(() => document.querySelectorAll('[data-sec]').forEach((el) => { if (S.busy[el.dataset.sec]) el.textContent = secs(el.dataset.sec); }), 1000);
@@ -492,7 +503,7 @@ function probOf(rc, t) { const F = fc(rc.r); if (!F) return null; const [a, b, c
 function oddsHead(rc) {
   if (S.shift) return h('p', { class: 'sub' }, 'オッズは当日に取れる。取ると、買い目ごとに出る');
   const x = oddsOf(rc), busy = !!S.busy[rc.r];
-  return h('div', {}, h('p', { class: 'sub' }, x ? (x.odds_at || x.at.slice(11, 16)) + '時点のオッズ。締切まで動く' : last(rc.r) && last(rc.r).no_odds ? last(rc.r).at.slice(11, 16) + 'に見たら、オッズはまだ出ていなかった' : 'まだオッズを取っていない'), h('button', { class: 'ghost', style: 'margin-top:6px', disabled: busy, onclick: () => start(rc.r) }, busy ? busyText(rc.r, '1分くらい') : x ? 'オッズを更新' : 'オッズを取る'));
+  return h('div', {}, h('p', { class: 'sub' }, x ? (x.odds_at || x.at.slice(11, 16)) + '時点のオッズ。締切まで動く' : last(rc.r) && last(rc.r).no_odds ? last(rc.r).at.slice(11, 16) + 'に見たら、オッズはまだ出ていなかった' : 'まだオッズを取っていない'), h('button', { class: 'ghost', style: 'margin-top:6px', disabled: busy, onclick: () => start(rc.r) }, busy ? busyText(rc.r, '25秒くらい') : x ? 'オッズを更新' : 'オッズを取る'));
 }
 function betList(rc, P) {
   const x = oddsOf(rc), key = (b) => x ? x.odds[b] || 9999 : 0;
@@ -529,14 +540,14 @@ function actionBar(rc, view) {
   const i = S.prog.races.indexOf(rc), q = S.prog.races[i + 1], show = (k) => { S.view = k; history.replaceState(snap(depth), ''); render(); scrollTo(0, 0); };
   const next = () => q ? h('button', { class: 'go next', onclick: () => go({ race: q.r, view: '' }, true) }, '次の' + q.r + 'Rへ') : h('button', { class: 'go next', onclick: () => goBack({ race: null }) }, 'レース一覧へ');
   const busy = !!S.busy[rc.r], x = last(rc.r);
-  if (passed(rc.time)) return resultOf(rc.r) && !busy ? next() : h('button', { class: 'go', disabled: busy, onclick: () => start(rc.r) }, busy ? busyText(rc.r, '1分くらい') : '結果を取る');
+  if (passed(rc.time)) return resultOf(rc.r) && !busy ? next() : h('button', { class: 'go', disabled: busy, onclick: () => start(rc.r) }, busy ? busyText(rc.r, '25秒くらい') : '結果を取る');
   const { key, saved, P, same, busy: saving } = pickState(rc);
   if (view === 'pick') {
     if (saving) return h('button', { class: 'go', disabled: true }, '保存中(20秒くらい)');
     if (same) return saved && saved.bets.length ? next() : h('button', { class: 'go', disabled: true }, '買い目を選ぶと保存できる');
     return h('button', { class: 'go', onclick: () => send('pick', key, { bets: P.bets, yen: P.yen }) }, P.bets.length ? P.bets.length + '点、合計' + (P.bets.length * P.yen).toLocaleString() + '円で保存' : '予想を取り消す');
   }
-  if (busy) return h('button', { class: 'go', disabled: true }, busyText(rc.r, '1分くらい'));
+  if (busy) return h('button', { class: 'go', disabled: true }, busyText(rc.r, '25秒くらい'));
   if (!S.shift && left(rc.time) <= 30 && (!x || x.state === 'wait')) return h('button', { class: 'go', onclick: () => { S.view = 'live'; start(rc.r); } }, x ? '直前情報をもう一度取る' : '直前情報とオッズを取る');
   return h('button', { class: 'go', onclick: () => show('pick') }, saved && saved.bets.length ? '予想ずみ ' + saved.bets.length + '点を見直す' : '買い目を選ぶ');
 }
@@ -594,7 +605,7 @@ function viewRace() {
   if (view === 'card') { out.push(h('section', { style: 'margin-top:14px' }, cardTable(rc))); return out; }
   if (view === 'pick') { out.push(...pickBox(rc)); return out; }
   out.push(h('section', { style: 'margin-top:14px' }, x ? h('p', { class: 'sub' }, x.at.slice(11, 16) + 'に取得。オッズは' + (x.odds_at || '時刻不明') + (x.odds_at === '締切時' ? 'の確定値' : '時点')) : h('div', { class: 'card pad' }, closed ? '締切までに取っていない。確定オッズなら今からでも見られる' : '展示が終わったら取れる。展示タイム、オッズ、1着になる確率が出る'),
-    h('button', { class: 'ghost', disabled: mine, onclick: () => start(rc.r) }, mine ? busyText(rc.r, '1分くらい') : closed ? '確定オッズを取' + (x ? 'り直す' : 'る') : x ? '最新のオッズに更新' : '直前情報とオッズを取る')));
+    h('button', { class: 'ghost', disabled: mine, onclick: () => start(rc.r) }, mine ? busyText(rc.r, '25秒くらい') : closed ? '確定オッズを取' + (x ? 'り直す' : 'る') : x ? '最新のオッズに更新' : '直前情報とオッズを取る')));
   if (!x) return out;
   if (x && x.state === 'wait') out.push(h('p', { class: 'warn' }, closed ? '展示の情報が読み取れなかった' : x.no_odds ? 'オッズと展示はまだ出ていない。レースが近づいたらもう一度押して' : '展示がまだ終わってない。展示のあとにもう一度押して'));
   if (x && x.state !== 'wait') {
