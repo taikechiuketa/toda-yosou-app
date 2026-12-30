@@ -413,7 +413,7 @@ const forecastBox = (rc) => {
       T.exp5 ? '過去' + T.races + 'レースでは、見込みの平均' + T.exp5 + '%に対して、実際に当たったのは' + T.hit5 + '%。' + (T.exp5 - T.hit5 > 1.5 ? '強気に出がちなので、割り引いて見るのがちょうどいい。' : T.hit5 - T.exp5 > 1.5 ? '控えめに出がちで、実際はもう少し当たっている。' : 'だいたい見込みどおりに当たっている。') : ''].filter(Boolean), 'レース', ['とても絞りにくい', '絞りにくい', 'ふつう', '絞りやすい', 'とても絞りやすい'], ['荒れそう', '堅そう']),
     v.comment && h('section', { class: 'card pad', style: 'margin-top:12px' }, h('h3', { style: 'margin:0 0 6px;font-size:16px;font-weight:900' }, 'この予想の根拠 ', h('span', { class: 'chip' + (v.comment.level === '混戦' ? ' lv x' : v.comment.level === '本命寄り' ? ' lv' : ' lv m') }, v.comment.level)),
       [['軸', [v.comment.lead]], ['相手', v.comment.mates], ['注意', v.comment.warn]].map(([l, ts]) => h('div', { class: 'why' }, h('b', {}, l), h('div', {}, ts.map((t) => h('p', {}, t)))))),
-    h('section', { class: 'card pad', style: 'margin-top:12px' }, h('h3', { style: 'margin:0;font-size:16px;font-weight:900' }, '%の計算のしかた'), h('p', { style: 'font-size:14px;margin-top:6px' }, '枠、全国と戸田の勝率、級別、モーターから、6艇それぞれが1着になる確率を出す。'),
+    h('section', { class: 'card pad', style: 'margin-top:12px' }, h('h3', { style: 'margin:0;font-size:16px;font-weight:900' }, '%の計算のしかた'), h('p', { style: 'font-size:14px;margin-top:6px' }, '枠、全国と戸田の勝率、級別、モーター、今節の走りから、6艇それぞれが1着になる確率を出す。'),
       h('div', { class: 'wins' }, [1, 2, 3, 4, 5, 6].filter((i) => W[i] != null).map((i) => h('div', {}, boat(i), n(Math.round(W[i] * 100) + '%')))),
       h('p', { style: 'font-size:14px;margin-top:10px' }, 'あとは、1着から順に決めていって掛け算する。', h('b', { style: 'white-space:nowrap' }, v.top[0].t), 'なら'),
       h('div', { class: 'calc' }, [[a + '号艇が1着', p1], ['残り5艇で' + b + '号艇が一番', p2], ['残り4艇で' + c + '号艇が一番', p3]].map(([l, q], i) => h('div', { class: 'row' }, h('span', {}, (i ? '× ' : '') + l), n(Math.round(q * 100) + '%'))), h('div', { class: 'row total' }, h('b', {}, '= この順番で決まる確率'), n(pct(v.top[0].p) + '%', 'big'))),
@@ -714,7 +714,7 @@ function viewRecord() {
 }
 function viewModel() {
   const t = S.test, date = (d) => +d.slice(-4, -2) + '/' + +d.slice(-2), out = [], KIND = { motor: 'モーター', class: '実力上位', start: 'スタート', course: 'コース得意', hot: '今節好調', toda: '戸田得意', weak_in: 'イン不安', f: 'F持ち' };
-  out.push(h('section', { class: 'card pad', style: 'margin-top:16px' }, h('h2', {}, '計算予想ってなに？'), h('p', { style: 'font-size:14px' }, '人の勘ではなく、計算式が出す予想。戸田の過去の結果から、枠、勝率、級別、展示タイムなどがどれくらい着順に効くかを学んで、3連単120通りそれぞれの確率を出している。'),
+  out.push(h('section', { class: 'card pad', style: 'margin-top:16px' }, h('h2', {}, '計算予想ってなに？'), h('p', { style: 'font-size:14px' }, '人の勘ではなく、計算式が出す予想。戸田の過去の結果から、枠、勝率、級別、モーター、今節の走り、展示タイムなどがどれくらい着順に効くかを学んで、3連単120通りそれぞれの確率を出している。'),
     h('p', { style: 'font-size:14px;margin-top:8px' }, '毎晩、新しい結果を足して学び直す。' + (t ? '今は' + t.races + 'レースで学習ずみ。' : ''))));
   if (t && t.vs) {
     // 実際に来た目に、レース前にどれだけの確率をつけていたか(1レースあたりのならした平均)
