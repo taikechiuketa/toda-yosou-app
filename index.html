@@ -148,6 +148,7 @@ function h(tag, attrs, ...kids) {
 const n = (v, cls) => h('span', { class: 'num ' + (cls || '') }, v);
 const boat = (i) => h('span', { class: 'boat num b' + i }, i);
 const pct = (p) => (p * 100).toFixed(1);
+const per = (p) => p < 0.005 ? '1%未満' : Math.round(p * 100) + '%';
 
 async function gh(path, opt = {}) {
   let r;
@@ -463,11 +464,11 @@ const spotBox = (rc) => { const v = S.spots && S.spots[rc.r]; if (!v) return nul
   return h('section', { style: 'margin-top:14px' }, h('h2', {}, '見どころ'), v.length ? h('div', { class: 'card' }, v.slice(0, 5).map((s) => h('div', { class: 'spot' }, boat(s.boat), h('span', {}, h('b', {}, s.short), h('br'), s.text)))) : h('div', { class: 'card pad' }, '数字で目立つ艇がいない、混戦のレース')); };
 
 // 1着の確率の内訳。材料ごとに「もし6艇とも同じだったら」との差をポイントで見せる
-const PART = { 枠: '内側ほど有利。戸田の1コースは平均で4割ちょっと勝つ', 全国勝率: 'いちばん基本の実力', 戸田の勝率: '戸田との相性', 級別: 'A1がいちばん上', モーター: '2連率で見た足の良さ', 展示タイム: 'レース直前の足の速さ', 今節の走り: 'この開催で、腕と枠から見込まれるより走れているか' };
+const PART = { 枠: '内側ほど有利。戸田の1コースは平均で4割ちょっと勝つ', 全国勝率: 'いちばん基本の実力', 戸田の勝率: '戸田との相性', 級別: 'A1がいちばん上', モーター: '2連率で見た足の良さ', 展示タイム: 'レース直前の足の速さ', 今節の走り: 'この開催で、腕と枠から見込まれるより走れているか', 'コース別の成績': '枠番と同じコースでの、全国の3着内率', スタート: 'そのコースでの平均スタートの早さ' };
 function whyBox(rc, v) {
   const ids = Object.keys(v.win).sort((a, b) => v.win[b] - v.win[a]), pick = v.win[S.whyBoat] != null ? String(S.whyBoat) : ids[0], ps = v.parts && Object.entries(v.parts[pick]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])), max = ps && Math.max(8, ...ps.map((x) => Math.abs(x[1])));
   return h('section', { style: 'margin-top:20px' }, h('h2', {}, '1着の確率と、その理由'), h('div', { class: 'card', style: 'padding:12px 12px 14px' },
-    h('div', { class: 'whys', role: 'group', 'aria-label': '理由を見る艇' }, [1, 2, 3, 4, 5, 6].map((i) => h('button', { 'aria-pressed': String(String(i) === pick), disabled: v.win[i] == null, 'aria-label': i + '号艇', onclick: () => { S.whyBoat = i; render(); } }, boat(i), n(v.win[i] == null ? '欠場' : Math.round(v.win[i] * 100) + '%', 'big')))),
+    h('div', { class: 'whys', role: 'group', 'aria-label': '理由を見る艇' }, [1, 2, 3, 4, 5, 6].map((i) => h('button', { 'aria-pressed': String(String(i) === pick), disabled: v.win[i] == null, 'aria-label': i + '号艇', onclick: () => { S.whyBoat = i; render(); } }, boat(i), v.win[i] == null ? n('欠場') : n(per(v.win[i]), v.win[i] < 0.005 ? '' : 'big')))),
     ps ? [h('p', { style: 'margin:12px 0 4px' }, h('b', {}, pick + '号艇 ' + rc.boats[pick].name), 'が' + Math.round(v.win[pick] * 100) + '%になった理由'),
       ps.map(([k, x]) => h('div', { class: 'part' }, h('span', { style: 'line-height:1.3' }, h('b', { style: 'font-size:14px' }, k), h('span', { class: 'sub2' }, PART[k])), h('span', { class: 'pbar', 'aria-hidden': 'true' }, h('i', { class: x < 0 ? 'neg' : '', w: (Math.abs(x) / max * 50).toFixed(1) + '%' })), n((x > 0 ? '+' : x < 0 ? '−' : '±') + Math.abs(x).toFixed(1), 'big r'))),
       h('p', { class: 'sub', style: 'margin-top:8px' }, '数字は、その材料が6艇とも同じだったら確率が何ポイント変わるか。右の緑は後押し、左の赤は足を引っぱった分。効き具合は過去のレースから決めている')] : h('p', { class: 'sub', style: 'margin-top:10px' }, 'このレースは内訳の記録がない')));
@@ -477,7 +478,7 @@ function whyBox(rc, v) {
 const forecastBox = (rc) => {
   const v = fc(rc.r), x0 = withEx(rc.r), E0 = early(rc.r); if (!v) return null;
   const sumOf = (x) => x.top.reduce((a, b) => a + b.p, 0) * 100, all = S.prog.races.map((q) => fc(q.r)).filter(Boolean).map(sumOf), sum = sumOf(v), T = v.test || (S.forecast && S.forecast.test) || {}, whole = (x) => Math.round(x) + '%';
-  const [a, b, c] = v.top[0].t.split('-'), W = v.win, p1 = W[a], p2 = W[b] / (1 - W[a]), p3 = W[c] / (1 - W[a] - W[b]), max = v.top[0].p;
+  const [a, b, c] = v.top[0].t.split('-'), W = v.win, p1 = W[a], p12 = pairOf(v, a, b), p2 = p12 / p1, p3 = v.top[0].p / p12, max = v.top[0].p;
   const moved = x0 && E0 ? Object.keys(v.win).map((i) => [i, E0.win[i] || 0, v.win[i]]).sort((p, q) => Math.abs(q[2] - q[1]) - Math.abs(p[2] - p[1])).filter((q) => Math.abs(q[2] - q[1]) >= 0.02).slice(0, 3) : [];
   return [x0 ? h('section', { class: 'card pad', style: 'margin-top:14px' }, h('b', {}, '展示タイムを入れて計算し直した予想(' + x0.at.slice(11, 16) + ')'), moved.length ? h('p', { style: 'font-size:14px;margin-top:4px' }, '前の晩から変わった1着の確率は、' + moved.map(([i, a, b]) => i + '号艇 ' + Math.round(a * 100) + '→' + Math.round(b * 100) + '%').join('、')) : h('p', { style: 'font-size:14px;margin-top:4px' }, '展示を入れても、前の晩の予想とほとんど変わらなかった')) : null,
     v.comment && h('section', { class: 'card pad', style: 'margin-top:14px' }, h('h3', { style: 'margin:0 0 6px;font-size:16px;font-weight:900' }, 'まとめ ', h('span', { class: 'chip' + (v.comment.level === '混戦' ? ' lv x' : v.comment.level === '本命寄り' ? ' lv' : ' lv m') }, v.comment.level)),
@@ -489,7 +490,7 @@ const forecastBox = (rc) => {
       h('p', { class: 'sub', style: 'margin-top:8px' }, '3連単は120通りあるので、でたらめなら1点0.8%。「トントン」は、この%が正しいとして、買い続けて損しないために必要なオッズ')),
     meter('5点のどれかが来る見込み', whole(sum), standing(all)(sum), sum, whole, ['5点とも買って、' + (100 / sum).toFixed(1).replace('.0', '') + '回に1回くらい当たる計算。' + (sum >= 25 ? '絞りやすいレース。' : sum >= 18 ? 'ふつうの難しさ。' : '絞りにくいレース。当たりにくいけど、来たときの配当は高くなりやすい。'),
       T.exp5 ? '過去' + T.races.toLocaleString() + 'レースでは、見込みの平均' + T.exp5 + '%に対して、実際に当たったのは' + T.hit5 + '%。' + (T.exp5 - T.hit5 > 1.5 ? '強気に出がちなので、割り引いて見るのがちょうどいい。' : T.hit5 - T.exp5 > 1.5 ? '控えめに出がちで、実際はもう少し当たっている。' : 'だいたい見込みどおりに当たっている。') : ''].filter(Boolean), 'レース', ['とても絞りにくい', '絞りにくい', 'ふつう', '絞りやすい', 'とても絞りやすい'], ['荒れそう', '堅そう']),
-    h('details', { style: 'margin-top:8px' }, h('summary', {}, '%の計算のしかたを見る'), h('div', { class: 'card pad' }, h('p', { style: 'font-size:14px' }, '1着の確率を出したら、あとは1着から順に決めていって掛け算する。', h('b', { style: 'white-space:nowrap' }, v.top[0].t), 'なら'),
+    h('details', { style: 'margin-top:8px' }, h('summary', {}, '%の計算のしかたを見る'), h('div', { class: 'card pad' }, h('p', { style: 'font-size:14px' }, '1着の確率を出したら、あとは1着から順に決めていって掛け算する。2着と3着は、1着とは別の計算をしている。勝つ力と残る力は違うし、勝った艇の枠で来やすい相手も変わるから。', h('b', { style: 'white-space:nowrap' }, v.top[0].t), 'なら'),
       h('div', { class: 'calc' }, [[a + '号艇が1着', p1], ['残り5艇で' + b + '号艇が一番', p2], ['残り4艇で' + c + '号艇が一番', p3]].map(([l, q], i) => h('div', { class: 'row' }, h('span', {}, (i ? '× ' : '') + l), n(Math.round(q * 100) + '%'))), h('div', { class: 'row total' }, h('b', {}, '= この順番で決まる確率'), n(pct(v.top[0].p) + '%', 'big'))),
       h('p', { class: 'sub', style: 'margin-top:8px' }, x0 ? '計算に使ったのは出走表と展示タイム。オッズ(みんなの人気)は入れていない' : '計算に使ったのは出走表だけ。当日に「直前」で展示を取ると、それも入れて計算し直す')))]; };
 
@@ -567,7 +568,10 @@ function pickState(rc) {
 const yenOf = (v) => Math.floor(v / 10) * 10;
 const oddsOf = (rc) => { const x = S.shift ? null : last(rc.r); return x && x.odds && Object.keys(x.odds).length ? x : null; };
 // 出走表だけの計算予想で、その目が来る確率
-function probOf(rc, t) { const F = fc(rc.r); if (!F) return null; const [a, b, c] = t.split('-').map((i) => F.win[i]); return a && b && c ? a * b / (1 - a) * c / (1 - a - b) : null; }
+const COMBO = []; for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) for (let c = 1; c <= 6; c++) if (a !== b && b !== c && a !== c) COMBO.push(a + '-' + b + '-' + c);
+function probOf(rc, t) { const F = fc(rc.r); if (!F) return null; if (F.tri) return F.tri[COMBO.indexOf(t)] / 10000 || null; const [a, b, c] = t.split('-').map((i) => F.win[i]); return a && b && c ? a * b / (1 - a) * c / (1 - a - b) : null; }
+// 1着と2着がこの順で決まる確率
+const pairOf = (F, a, b) => F.tri ? COMBO.reduce((q, t, i) => q + (t.startsWith(a + '-' + b + '-') ? F.tri[i] : 0), 0) / 10000 : F.win[a] * F.win[b] / (1 - F.win[a]);
 function oddsHead(rc) {
   if (S.shift) return h('p', { class: 'sub' }, 'オッズは当日に取れる。取ると、買い目ごとに出る');
   const x = oddsOf(rc), busy = !!S.busy[rc.r];
@@ -822,17 +826,18 @@ function viewRecord() {
 }
 function viewModel() {
   const t = S.test, date = (d) => +d.slice(0, 4) + '年' + +d.slice(4, 6) + '月', out = [], KIND = { motor: 'モーター', class: '実力上位', start: 'スタート', course: 'コース得意', hot: '今節好調', toda: '戸田得意', weak_in: 'イン不安', f: 'F持ち' };
-  out.push(h('section', { class: 'card pad', style: 'margin-top:16px' }, h('h2', {}, '計算予想ってなに？'), h('p', { style: 'font-size:14px' }, '人の勘ではなく、計算式が出す予想。戸田の過去の結果から、枠、勝率、級別、モーター、今節の走り、展示タイムなどがどれくらい着順に効くかを学んで、3連単120通りそれぞれの確率を出している。'),
+  out.push(h('section', { class: 'card pad', style: 'margin-top:16px' }, h('h2', {}, '計算予想ってなに？'), h('p', { style: 'font-size:14px' }, '人の勘ではなく、計算式が出す予想。戸田の過去の結果から、枠、勝率、級別、モーター、今節の走り、コース別の成績、スタート、展示タイムがどれくらい着順に効くかを学んで、3連単120通りそれぞれの確率を出している。'),
+    h('p', { style: 'font-size:14px;margin-top:8px' }, '1着を取る力と、2着や3着に残る力は別々に計算する。たとえば外の枠は、1着は少なくても3着にはよく残る。'),
     h('p', { style: 'font-size:14px;margin-top:8px' }, '毎晩、新しい結果を足して学び直す。' + (t ? '今は' + t.races.toLocaleString() + 'レースで学習ずみ。' : ''))));
   if (t && t.vs) {
     // 実際に来た目に、レース前にどれだけの確率をつけていたか(1レースあたりのならした平均)
     const v = t.vs, hit = (x) => Math.exp(-x) * 100, bars = [['でたらめ', 100 / 120, ''], ['計算予想', hit(v.model), 'm'], ['オッズ', hit(v.market), ''], ['2つを合わせる', hit(v.blend), 'm']], max = Math.max(...bars.map((b) => b[1])) * 1.05;
-    const beat = v.market - v.blend > 0.01, steps = [['でたらめより当たる', v.model < Math.log(120) - 0.05, '枠や勝率を見て、来やすい目が分かる'], ['オッズの見落としを見つける', beat, 'オッズと合わせたとき、オッズだけより正確になる'], ['25%の壁を超える', false, '売上の約25%は先に引かれる。それを取り返すほど正確になって、初めてプラスになる']], now = steps.findIndex((s) => !s[1]);
+    const beat = v.low > 0, steps = [['でたらめより当たる', v.model < Math.log(120) - 0.05, '枠や勝率を見て、来やすい目が分かる'], ['オッズの見落としを見つける', beat, 'オッズと合わせたとき、オッズだけより正確になる'], ['25%の壁を超える', false, '売上の約25%は先に引かれる。それを取り返すほど正確になって、初めてプラスになる']], now = steps.findIndex((s) => !s[1]);
     out.push(h('section', {}, h('h2', {}, 'オッズに勝てているか'), h('div', { class: 'dark' }, h('div', { style: 'font-size:22px;font-weight:900;line-height:1.4' }, beat ? '少し勝ち始めている' : 'まだ勝てていない'),
         h('p', { class: 'sub', style: 'font-size:14px;margin-top:4px' }, 'オッズは、舟券を買ったみんなの予想の集まり。それより正確に当てられたら「オッズに勝った」ことになる')),
       h('div', { class: 'card pad', style: 'margin-top:10px' }, h('b', {}, 'どっちが正確？'), h('p', { class: 'sub' }, '実際に来た目に、レース前に何%の確率をつけていたか。高いほど正確'),
         bars.map(([l, x, c]) => h('div', { class: 'cmp plain ' + c, style: 'grid-template-columns:96px 1fr 58px;margin-top:10px' }, h('span', { style: 'font-size:14px' }, l), h('div', { 'aria-hidden': 'true' }, h('i', { w: (x / max * 100).toFixed(1) + '%' })), n(x.toFixed(2) + '%', 'big r'))),
-        h('p', { style: 'font-size:14px;margin-top:12px' }, beat ? '2つを合わせると、オッズだけより正確になっている。計算予想が、みんなの見落としを拾えている。' : '計算予想を足しても、オッズだけより正確にならない。今の計算予想が見ているものは、みんなもう分かっているということ。'), h('p', { class: 'sub', style: 'margin-top:4px' }, v.races + 'レースで比べた。120通りあるので、1点の確率はもともと小さい')),
+        h('p', { style: 'font-size:14px;margin-top:12px' }, beat ? '2つを合わせると、オッズだけより正確になっている。計算予想が、みんなの見落としを拾えている。' : '計算予想を足しても、オッズだけよりはっきり正確になったとは言えない。今の計算予想が見ているものは、ほとんどみんなも分かっているということ。'), h('p', { class: 'sub', style: 'margin-top:4px' }, v.races.toLocaleString() + 'レースで比べた。まだ少ないので、過去のオッズを毎晩100レースずつ足している。3,000レースまで増えると、小さな差でも本物か偶然かを見分けやすくなる')),
       h('div', { class: 'card pad', style: 'margin-top:10px' }, h('b', {}, '勝つまでの3つの段階'), h('ol', { class: 'steps' }, steps.map(([a, ok, b], i) => h('li', { class: ok ? 'ok' : i === now ? 'now' : '' }, h('span', { class: 'num mark' }, ok ? '✓' : i + 1), h('div', {}, h('b', {}, a), h('span', { class: 'lv ' + (ok ? '' : i === now ? 'x' : 'm'), style: 'margin-left:8px' }, ok ? 'できた' : i === now ? '今ここ' : 'これから'), h('p', { class: 'sub' }, b))))))));
   }
   const K = S.spotRec && Object.entries(S.spotRec.kinds);
