@@ -62,7 +62,7 @@ tbody tr:last-child td,tbody tr:last-child th{border-bottom:0}
 button.who-link{font-weight:700;text-decoration:underline;text-decoration-color:#8FA5AB;text-underline-offset:3px;min-height:32px}
 thead button.who-link{font-size:11px;text-align:center;line-height:1.25;width:100%}
 .day{display:grid;grid-template-columns:72px 1fr 72px;align-items:center;margin-top:10px}.day button{min-height:44px;text-decoration:underline}.day button:last-child{text-align:right}.day button[disabled]{color:#8FA5AB;text-decoration:none}.day div{text-align:center;font-weight:700}
-.rv{display:grid;grid-template-columns:40px 1fr auto;gap:8px;align-items:center;width:100%;min-height:60px;border-bottom:1px solid var(--line)}
+.rv{display:grid;grid-template-columns:40px 1fr auto;gap:8px;align-items:center;width:100%;min-height:60px;padding:8px 0;border-bottom:1px solid var(--line)}
 .rv[aria-expanded=true]{border-bottom:0}.mini .boat{width:24px;height:24px;border-radius:6px;font-size:15px}.mini{display:inline-flex;gap:4px;vertical-align:middle}
 .chip{display:inline-block;white-space:nowrap;font-size:12px;border-radius:6px;padding:2px 7px;background:#DDE7E9;font-weight:700}.chip.mid{background:#FFE9A0}.chip.big{background:#C92A2A;color:#fff}
 .open{padding:0 0 14px;border-bottom:1px solid var(--line)}.pv{display:grid;grid-template-columns:26px 1fr 70px 42px 46px;gap:8px;align-items:center;min-height:34px;font-size:14px}.pv .boat{width:24px;height:24px;border-radius:6px;font-size:15px}
@@ -784,24 +784,29 @@ function viewReview() {
   if (v.none) return [...out, h('section', { class: 'card pad' }, 'この日の振り返りは、まだできていない')];
   const s = v.sum, count = (f) => v.races.filter((r) => f(r.pop)).length, roi = (t) => (t.back / t.stake * 100).toFixed(1) + '%';
   const table = (tops) => h('table', {}, h('thead', {}, h('tr', {}, ['買い方', '当たり', '見込み', '回収率'].map((t) => h('th', { scope: 'col', style: 'font-size:12px' }, t)))), h('tbody', {}, tops.map((t) => h('tr', {}, h('td', { style: 'font-size:14px' }, '人気' + t.n + '点'), h('td', {}, t.hit + '回'), h('td', {}, t.exp.toFixed(1) + '回'), h('td', { class: t.back >= t.stake ? 'best' : null }, roi(t))))));
+  const duel = (c) => h('table', {}, h('thead', {}, h('tr', {}, ['5点買い', '当たり', '見込み', '回収率'].map((t) => h('th', { scope: 'col', style: 'font-size:12px' }, t)))), h('tbody', {}, [['計算予想', c.hit, c.exp, c.back], ['人気順', c.pop_hit, c.pop_exp, c.pop_back]].map(([l, a, e, b]) => h('tr', {}, h('th', { scope: 'row', style: 'font-size:14px;color:var(--ink)' }, l), h('td', {}, a + '回'), h('td', {}, e.toFixed(1) + '回'), h('td', { class: b >= c.stake ? 'best' : null }, (b / c.stake * 100).toFixed(1) + '%')))));
   out.push(h('section', { class: 'dark', style: 'margin-top:12px' }, h('div', { style: 'font-size:22px;font-weight:900;line-height:1.4' }, '順当' + count((p) => p <= 5) + '、中穴' + count((p) => p > 5 && p <= 20) + '、大穴' + count((p) => p > 20)),
     h('p', { class: 'sub', style: 'margin-top:6px;font-size:14px' }, '1番人気の艇が1着 ' + s.fav + '回 / ' + s.n + 'レース。1コース側(1号艇)の1着は' + s.in + '回で、オッズどおりなら' + s.in_exp.toFixed(1) + '回'),
     h('p', { class: 'sub', style: 'font-size:14px' }, '万舟' + s.big + '本、最高' + s.max.toLocaleString() + '円')),
+    s.calc && h('section', {}, h('h2', {}, '計算予想の答え合わせ'), duel(s.calc), h('p', { class: 'sub', style: 'margin-top:8px' }, s.calc.n + 'レースで、締切前に出ていた5点を100円ずつ買った場合。同じレースを人気順の5点と比べている。見込みは、それぞれの%が正しければ当たるはずの回数')),
     h('section', {}, h('h2', {}, '人気順に買っていたら'), table(s.tops), h('p', { class: 'sub', style: 'margin-top:8px' }, '3連単を全レースで買った場合。見込みは、オッズどおりなら当たるはずの回数')),
     h('section', {}, h('h2', {}, 'レースごとの予想と結果'), h('p', { class: 'sub', style: 'margin-bottom:8px' }, '3連単120通りの何番人気で決まったか。5番人気までが順当、20番人気までが中穴、それより下が大穴。押すと詳しく見られる'), h('div', { class: 'card' }, v.races.map((r) => {
       const [t, y] = r.tri[0], [vt, vc] = verdict(r.pop), on = S.openR === r.r, w = +t[0], y1 = r.why;
-      const seg = [h('button', { class: 'rv', 'aria-expanded': String(on), onclick: () => { S.openR = on ? 0 : r.r; render(); } }, n(r.r + 'R', 'big'), h('span', {}, h('span', { class: 'mini' }, t.split('-').map(boat)), h('br'), h('span', { class: 'sub' }, r.pop + '番人気' + (r.how ? '、' + r.how : ''))), h('span', { class: 'r' }, n(y.toLocaleString() + '円', 'big'), h('br'), h('span', { class: 'chip ' + vc }, vt)))];
+      const seg = [h('button', { class: 'rv', 'aria-expanded': String(on), onclick: () => { S.openR = on ? 0 : r.r; render(); } }, n(r.r + 'R', 'big'), h('span', {}, h('span', { class: 'mini' }, t.split('-').map(boat)), h('br'), h('span', { class: 'sub' }, r.pop + '番人気' + (r.how ? '、' + r.how : '')), r.calc && h('span', { class: 'sub2', style: r.calc.hit ? 'color:var(--teal);font-weight:700' : null }, r.calc.hit ? '計算予想が的中' : '計算予想ははずれ')), h('span', { class: 'r' }, n(y.toLocaleString() + '円', 'big'), h('br'), h('span', { class: 'chip ' + vc }, vt)))];
       if (on) { const place = Object.fromEntries(r.order.map(([a, i]) => [i, a])), f = (l, z) => z ? l + z + '位' : null;
         seg.push(h('div', { class: 'open' }, h('div', { class: 'pv sub' }, h('span'), h('span', {}, '選手'), h('span', {}, '1着の人気'), h('span'), h('span', { class: 'r' }, '結果')),
           [1, 2, 3, 4, 5, 6].map((i) => h('div', { class: 'pv' }, boat(i), h('span', { style: i === w ? 'font-weight:900' : null }, r.names[i]), h('div', { class: 'bar', 'aria-hidden': 'true' }, h('i', { w: pct(r.win[i]) + '%' })), n(Math.round(r.win[i] * 100) + '%', 'r'), h('b', { class: 'r' }, place[i] ? (/^\d$/.test(place[i]) ? place[i] + '着' : place[i]) : '-'))),
           !r.order.length && h('p', { class: 'sub', style: 'margin-top:8px' }, '6艇の着順は、公式にまだ出ていなかった。次に結果を取ったときに入る'),
           h('p', { style: 'font-size:14px;margin-top:10px' }, h('b', {}, '勝った' + w + '号艇の6艇中の順位 '), [y1.cls, f('勝率', y1.nat), f('モーター', y1.motor), f('平均ST', y1.st), f('展示', y1.ex)].filter(Boolean).join('、')),
           h('p', { style: 'font-size:14px;margin-top:4px' }, h('b', {}, '当たり目 '), '確率' + pct(r.p) + '%、オッズ' + r.o + '倍'),
+          r.calc && h('p', { style: 'font-size:14px;margin-top:4px' }, h('b', {}, '計算予想の5点 '), r.calc.top.map(([t, p], i) => [i ? '、' : '', t === r.calc.hit ? h('b', { style: 'color:var(--teal)' }, t + '(' + pct(p) + '%、的中)') : t + '(' + pct(p) + '%)']), h('span', { class: 'sub' }, r.calc.ex ? ' 展示入り' : ' 前の晩')),
           h('p', { style: 'font-size:14px;margin-top:4px' }, h('b', {}, '人気だった目 '), r.top.slice(0, 3).map((x) => x.t + '(' + x.o + '倍)').join('、')))); }
       return seg; }))));
   const sum = [0, 1, 2].map((i) => S.days.reduce((a, d) => ({ n: d.tops[i].n, hit: a.hit + d.tops[i].hit, exp: a.exp + d.tops[i].exp, stake: a.stake + d.tops[i].stake, back: a.back + d.tops[i].back }), { hit: 0, exp: 0, stake: 0, back: 0 }));
   const N = S.days.reduce((a, d) => a + d.n, 0), I = S.days.reduce((a, d) => a + d.in, 0), IE = S.days.reduce((a, d) => a + d.in_exp, 0);
   out.push(h('section', {}, h('h2', {}, 'これまでの合計'), h('p', { style: 'font-size:14px;margin-bottom:8px' }, S.days.length + '日、' + N + 'レース。1号艇の1着は' + I + '回で、オッズどおりなら' + IE.toFixed(0) + '回'), table(sum)));
+  const cs = S.days.map((x) => x.calc).filter(Boolean), ct = cs.reduce((a, c) => Object.fromEntries(Object.keys(c).map((k) => [k, (a[k] || 0) + c[k]])), {});
+  if (cs.length) out.push(h('section', {}, h('h2', {}, '計算予想のこれまで'), h('p', { style: 'font-size:14px;margin-bottom:8px' }, cs.length + '日、' + ct.n + 'レース'), duel(ct), ct.n < 300 ? h('p', { class: 'sub', style: 'margin-top:8px' }, '300レースくらいまでは、大きい配当が1本あるかどうかで回収率が大きく動く') : null));
   return out;
 }
 
