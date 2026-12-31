@@ -278,18 +278,29 @@ async function start(race) {
       else if (race === 'card') { const c = await file(dir + 'card.json'); if (c && Object.keys(c.races).length >= 12) { if (!S.shift) S.card = c; ok = true; } }
       else if (all) {
         const res = await file(dir + 'results.json');
-        if (res) { const more = !S.results || Object.keys(res.races).length !== Object.keys(S.results.races).length; if (!S.shift) S.results = res; ok = !!res.all_at && res.all_at !== mark; if (more && !ok) render(); }
+        if (res) { const more = !S.results || Object.keys(res.races).length !== Object.keys(S.results.races).length; if (!S.shift) S.results = res; ok = !!res.all_at && res.all_at !== mark; const got = !ok && !S.shift && await fillRuns(dir); if ((more || got) && !ok) render(); }
         if (ok) await load();
       } else {
         const j = await file(dir + race + '.json');
         if (j && j.runs.length > before) { const [res, card] = await Promise.all([file(dir + 'results.json'), file(dir + 'card.json')]); if (!S.shift) { S.runs[race] = j.runs; S.results = res; S.card = card; if (S.race === race && S.view !== 'pick') S.view = passed((S.prog.races.find((v) => v.r === race) || { time: '99:99' }).time) ? '' : 'live'; } ok = true; }
       }
-      if (!ok) await sleep(all ? 10000 : race === 'card' ? 5000 : 2500);
+      if (!ok) await sleep(all ? 5000 : race === 'card' ? 5000 : 2500);
     }
     if (!ok) throw new Error((all ? 'まとめて取得' : '取得') + 'が時間内に終わらなかった。GitHubのActionsで失敗していないか見てみて');
   } catch (e) { S.err = e.message; }
   delete S.busy[race]; render();
   if (typeof race === 'number' && race && !S.err) freshCard(d);
+}
+// まとめて取得の途中で、確定オッズが届いたレースから順に入れる
+const settled = (r) => (S.runs[r] || []).some((x) => x.odds_at === '締切時');
+async function fillRuns(dir) {
+  let got = false;
+  for (const { r } of S.prog.races.filter((v) => passed(v.time) && !settled(v.r))) {
+    const j = await file(dir + r + '.json');
+    if (!j || !j.runs.some((x) => x.odds_at === '締切時')) break;
+    S.runs[r] = j.runs; got = true;
+  }
+  return got;
 }
 // オッズを先に見せて、出走表の今節成績は後から届いた分に差しかえる
 async function freshCard(d) {
@@ -370,7 +381,7 @@ function viewToday() {
   if (past.length) {
     const show = !ahead.length || S.showDone, lack = past.some((r) => !(resultOf(r.r) && (S.runs[r.r] || []).some((x) => x.odds_at === '締切時')));
     out.push(h('section', {}, ahead.length ? h('button', { class: 'fold', 'aria-expanded': String(show), onclick: () => { S.showDone = !show; history.replaceState(snap(depth), ''); render(); } }, h('span', {}, '終わったレース'), h('span', { class: 'sub', style: 'text-decoration:underline' }, past.length + 'レースを' + (show ? '閉じる' : '見る'))) : h('h2', {}, '終わったレース'),
-      show && (S.busy.all || lack) && [h('button', { class: 'ghost', style: 'margin:4px 0 6px', disabled: !!S.busy.all, onclick: () => start('all') }, S.busy.all ? busyText('all', '数分かかる') : '結果をまとめて取る'), h('p', { class: 'sub', style: 'margin-bottom:10px' }, S.busy.all ? '着順と払戻が先に入る。ほかの操作もできる' : '着順、払戻、展示、確定オッズが入る')],
+      show && (S.busy.all || lack) && [h('button', { class: 'ghost', style: 'margin:4px 0 6px', disabled: !!S.busy.all, onclick: () => start('all') }, S.busy.all ? (past.every((r) => resultOf(r.r)) ? ['確定オッズを取得中 ' + past.filter((r) => settled(r.r)).length + '/' + past.length + 'レース'] : busyText('all', '結果は25秒くらい')) : '結果をまとめて取る'), h('p', { class: 'sub', style: 'margin-bottom:10px' }, S.busy.all ? (past.every((r) => resultOf(r.r)) ? '結果はもう全部出ている。振り返り用のオッズを取っているところ。閉じても大丈夫' : '着順と払戻が先に入る。ほかの操作もできる') : '着順、払戻、展示、確定オッズが入る')],
       show && h('div', { class: 'card' }, past.map(raceRow))));
   }
   return out;
