@@ -91,6 +91,7 @@ details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;t
 .gnote{display:block;font-weight:500;font-size:11px;color:var(--pale);line-height:1.4}
 .whys{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}.whys button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0 5px;border-radius:10px}.whys button[aria-pressed=true]{background:#DDE7E9;box-shadow:inset 0 0 0 2px var(--ink)}.whys button[disabled]{opacity:.5}
 .part{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 50px;gap:10px;align-items:center;min-height:50px;padding:6px 0;border-top:1px solid var(--line)}.pbar{position:relative;height:14px;background:linear-gradient(var(--ink),var(--ink)) 50% 0/1px 100% no-repeat}.pbar i{position:absolute;top:0;left:50%;height:100%;background:var(--teal);border-radius:0 3px 3px 0}.pbar .neg{left:auto;right:50%;background:#C4473A;border-radius:3px 0 0 3px}
+.aimrow{display:grid;grid-template-columns:92px 1fr auto;gap:10px;align-items:center;min-height:54px;border-top:1px solid #2C4650}.aimrow .big{color:var(--buy);font-size:24px;line-height:1.1}
 .two{display:block}.two i{display:block;height:9px;border-radius:0 4px 4px 0;background:#A9BFC5;margin:3px 0}.two .m{background:var(--teal)}
 .exr{display:grid;grid-template-columns:34px 1fr 44px 66px;gap:10px;align-items:center;min-height:54px;margin:0 -16px;padding:4px 16px;border-bottom:1px solid var(--line)}.exr:last-child{border-bottom:0;border-radius:0 0 16px 16px}.exr:first-child{border-radius:16px 16px 0 0}.exr.top{background:#FFF0B3}.exn{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.exk{font-weight:700;text-align:center}.exv{font-size:24px;line-height:1.1}
 .card:has(>.exr){padding-top:0;padding-bottom:0;overflow:hidden}
@@ -464,14 +465,14 @@ const spotBox = (rc) => { const v = S.spots && S.spots[rc.r]; if (!v) return nul
   return h('section', { style: 'margin-top:14px' }, h('h2', {}, '見どころ'), v.length ? h('div', { class: 'card' }, v.slice(0, 5).map((s) => h('div', { class: 'spot' }, boat(s.boat), h('span', {}, h('b', {}, s.short), h('br'), s.text)))) : h('div', { class: 'card pad' }, '数字で目立つ艇がいない、混戦のレース')); };
 
 // 1着の確率の内訳。材料ごとに「もし6艇とも同じだったら」との差をポイントで見せる
-const PART = { 枠: '内側ほど有利。戸田の1コースは平均で4割ちょっと勝つ', 全国勝率: 'いちばん基本の実力', 戸田の勝率: '戸田との相性', 級別: 'A1がいちばん上', モーター: '2連率で見た足の良さ', 展示タイム: 'レース直前の足の速さ', 今節の走り: 'この開催で、腕と枠から見込まれるより走れているか', 'コース別の成績': '枠番と同じコースでの、全国の3着内率', スタート: 'そのコースでの平均スタートの早さ' };
+const PART = { 枠: '内側ほど有利。戸田の1コースは平均で4割ちょっと勝つ', 全国勝率: '2連率も合わせた、いちばん基本の実力', 戸田の勝率: '2連率も合わせた、戸田との相性', 級別: 'A1がいちばん上', モーター: '2連率、最近の調子、展示の速さ', 性別と年齢: '体重の軽さや経験の差。過去の結果から決めている', 内隣の艇: 'すぐ内側の艇が弱いと、攻めやすい', 風: '向きと強さで、有利な枠が変わる', 展示タイム: 'レース直前の足の速さ', 今節の走り: 'この開催で、腕と枠から見込まれるより走れているか', 'コース別の成績': '枠番と同じコースでの、全国の3着内率', スタート: 'そのコースでの平均スタートの早さ' };
 function whyBox(rc, v) {
-  const ids = Object.keys(v.win).sort((a, b) => v.win[b] - v.win[a]), pick = v.win[S.whyBoat] != null ? String(S.whyBoat) : ids[0], ps = v.parts && Object.entries(v.parts[pick]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])), max = ps && Math.max(8, ...ps.map((x) => Math.abs(x[1])));
+  const ids = Object.keys(v.win).sort((a, b) => v.win[b] - v.win[a]), pick = v.win[S.whyBoat] != null ? String(S.whyBoat) : ids[0], ps = v.parts && Object.entries(v.parts[pick]).filter((x) => Math.abs(x[1]) >= 0.3).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])), max = ps && Math.max(8, ...ps.map((x) => Math.abs(x[1])));
   return h('section', { style: 'margin-top:20px' }, h('h2', {}, '1着の確率と、その理由'), h('div', { class: 'card', style: 'padding:12px 12px 14px' },
     h('div', { class: 'whys', role: 'group', 'aria-label': '理由を見る艇' }, [1, 2, 3, 4, 5, 6].map((i) => h('button', { 'aria-pressed': String(String(i) === pick), disabled: v.win[i] == null, 'aria-label': i + '号艇', onclick: () => { S.whyBoat = i; render(); } }, boat(i), v.win[i] == null ? n('欠場') : n(per(v.win[i]), v.win[i] < 0.005 ? '' : 'big')))),
     ps ? [h('p', { style: 'margin:12px 0 4px' }, h('b', {}, pick + '号艇 ' + rc.boats[pick].name), 'が' + Math.round(v.win[pick] * 100) + '%になった理由'),
       ps.map(([k, x]) => h('div', { class: 'part' }, h('span', { style: 'line-height:1.3' }, h('b', { style: 'font-size:14px' }, k), h('span', { class: 'sub2' }, PART[k])), h('span', { class: 'pbar', 'aria-hidden': 'true' }, h('i', { class: x < 0 ? 'neg' : '', w: (Math.abs(x) / max * 50).toFixed(1) + '%' })), n((x > 0 ? '+' : x < 0 ? '−' : '±') + Math.abs(x).toFixed(1), 'big r'))),
-      h('p', { class: 'sub', style: 'margin-top:8px' }, '数字は、その材料が6艇とも同じだったら確率が何ポイント変わるか。右の緑は後押し、左の赤は足を引っぱった分。効き具合は過去のレースから決めている')] : h('p', { class: 'sub', style: 'margin-top:10px' }, 'このレースは内訳の記録がない')));
+      h('p', { class: 'sub', style: 'margin-top:8px' }, '数字は、その材料が6艇とも同じだったら確率が何ポイント変わるか。右の緑は後押し、左の赤は足を引っぱった分。効き具合は過去のレースから決めている。0.3より小さいものは省いた')] : h('p', { class: 'sub', style: 'margin-top:10px' }, 'このレースは内訳の記録がない')));
 }
 
 // 出走表だけで出した予想。add を渡すと、その買い目を自分の予想に取り込むボタンを出す
@@ -480,7 +481,7 @@ const forecastBox = (rc) => {
   const sumOf = (x) => x.top.reduce((a, b) => a + b.p, 0) * 100, all = S.prog.races.map((q) => fc(q.r)).filter(Boolean).map(sumOf), sum = sumOf(v), T = v.test || (S.forecast && S.forecast.test) || {}, whole = (x) => Math.round(x) + '%';
   const [a, b, c] = v.top[0].t.split('-'), W = v.win, p1 = W[a], p12 = pairOf(v, a, b), p2 = p12 / p1, p3 = v.top[0].p / p12, max = v.top[0].p;
   const moved = x0 && E0 ? Object.keys(v.win).map((i) => [i, E0.win[i] || 0, v.win[i]]).sort((p, q) => Math.abs(q[2] - q[1]) - Math.abs(p[2] - p[1])).filter((q) => Math.abs(q[2] - q[1]) >= 0.02).slice(0, 3) : [];
-  return [x0 ? h('section', { class: 'card pad', style: 'margin-top:14px' }, h('b', {}, '展示タイムを入れて計算し直した予想(' + x0.at.slice(11, 16) + ')'), moved.length ? h('p', { style: 'font-size:14px;margin-top:4px' }, '前の晩から変わった1着の確率は、' + moved.map(([i, a, b]) => i + '号艇 ' + Math.round(a * 100) + '→' + Math.round(b * 100) + '%').join('、')) : h('p', { style: 'font-size:14px;margin-top:4px' }, '展示を入れても、前の晩の予想とほとんど変わらなかった')) : null,
+  return [x0 ? h('section', { class: 'card pad', style: 'margin-top:14px' }, h('b', {}, '展示タイムと風を入れて計算し直した予想(' + x0.at.slice(11, 16) + ')'), moved.length ? h('p', { style: 'font-size:14px;margin-top:4px' }, '前の晩から変わった1着の確率は、' + moved.map(([i, a, b]) => i + '号艇 ' + Math.round(a * 100) + '→' + Math.round(b * 100) + '%').join('、')) : h('p', { style: 'font-size:14px;margin-top:4px' }, '展示と風を入れても、前の晩の予想とほとんど変わらなかった')) : null,
     v.comment && h('section', { class: 'card pad', style: 'margin-top:14px' }, h('h3', { style: 'margin:0 0 6px;font-size:16px;font-weight:900' }, 'まとめ ', h('span', { class: 'chip' + (v.comment.level === '混戦' ? ' lv x' : v.comment.level === '本命寄り' ? ' lv' : ' lv m') }, v.comment.level)),
       [['1着', [v.comment.lead]], ['相手', v.comment.mates], ['注意', v.comment.warn]].map(([l, ts]) => h('div', { class: 'why' }, h('b', {}, l), h('div', {}, ts.map((t) => h('p', {}, t)))))),
     whyBox(rc, v),
@@ -492,10 +493,12 @@ const forecastBox = (rc) => {
       T.exp5 ? '過去' + T.races.toLocaleString() + 'レースでは、見込みの平均' + T.exp5 + '%に対して、実際に当たったのは' + T.hit5 + '%。' + (T.exp5 - T.hit5 > 1.5 ? '強気に出がちなので、割り引いて見るのがちょうどいい。' : T.hit5 - T.exp5 > 1.5 ? '控えめに出がちで、実際はもう少し当たっている。' : 'だいたい見込みどおりに当たっている。') : ''].filter(Boolean), 'レース', ['とても絞りにくい', '絞りにくい', 'ふつう', '絞りやすい', 'とても絞りやすい'], ['荒れそう', '堅そう']),
     h('details', { style: 'margin-top:8px' }, h('summary', {}, '%の計算のしかたを見る'), h('div', { class: 'card pad' }, h('p', { style: 'font-size:14px' }, '1着の確率を出したら、あとは1着から順に決めていって掛け算する。2着と3着は、1着とは別の計算をしている。勝つ力と残る力は違うし、勝った艇の枠で来やすい相手も変わるから。', h('b', { style: 'white-space:nowrap' }, v.top[0].t), 'なら'),
       h('div', { class: 'calc' }, [[a + '号艇が1着', p1], ['残り5艇で' + b + '号艇が一番', p2], ['残り4艇で' + c + '号艇が一番', p3]].map(([l, q], i) => h('div', { class: 'row' }, h('span', {}, (i ? '× ' : '') + l), n(Math.round(q * 100) + '%'))), h('div', { class: 'row total' }, h('b', {}, '= この順番で決まる確率'), n(pct(v.top[0].p) + '%', 'big'))),
-      h('p', { class: 'sub', style: 'margin-top:8px' }, x0 ? '計算に使ったのは出走表と展示タイム。オッズ(みんなの人気)は入れていない' : '計算に使ったのは出走表だけ。当日に「直前」で展示を取ると、それも入れて計算し直す')))]; };
+      h('p', { class: 'sub', style: 'margin-top:8px' }, x0 ? '計算に使ったのは出走表と展示タイムと風。オッズ(みんなの人気)は入れていない' : '計算に使ったのは出走表だけ。当日に「直前」で展示を取ると、それも入れて計算し直す')))]; };
 
 // モーターの調子
 // 公式の競走成績の着順。01〜06は着、ほかは記号
+const DIR = { 2: '南西', 4: '西', 6: '北西', 8: '北', 10: '北東', 12: '東', 14: '南東', 16: '南' };
+const windText = (w) => +w.wind === 0 || w.icon === 17 ? '無風' : (DIR[w.icon] ? DIR[w.icon] + 'の' : '') + '風' + w.wind + 'm';
 const rankText = (v) => /^\d+$/.test(v) ? +v + '着' : ({ S: '失格', K: '欠場', F: 'F', L: '出遅れ' })[v[0]] || v;
 const plus = (v) => v == null ? '-' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1);
 const tagChip = (t) => t ? h('span', { class: 'chip' + (t.includes('好調') || t === '上向き' ? ' mid' : ' big') }, t) : null;
@@ -695,7 +698,7 @@ function viewRace() {
   const tabs = [['guess', '予想'], ['card', '出走表'], ...(S.shift ? [] : [['live', '直前']]), ['pick', '買い目']], view = tabs.some(([k]) => k === S.view) ? S.view : 'guess', noteKey = 'race-' + ymd(S.shift) + '-' + rc.r;
   const show = (k) => { S.view = k; history.replaceState(snap(depth), ''); render(); };
   const out = [raceNav(rc), h('div', { class: 'row', style: 'gap:6px' }, h('h1', { style: 'font-size:24px' }, rc.r + 'R ' + rc.name), h('span', { style: 'white-space:nowrap' }, closed ? '締切ずみ' : '締切 ', closed ? null : rc.time, ' ', !closed && timer(rc.time))),
-    w && w.sky && h('p', { class: 'sub' }, w.sky + '、風' + w.wind + 'm、波' + w.wave + 'cm'), errBox(), closed && !res && !mine && settled(rc.r) && h('p', { class: 'warn' }, voided(rc) ? '公式の結果に載っていない。中止か不成立かもしれない' : 'まだ結果が出ていなかった。締切から5〜10分くらいで出るので、少し待ってからもう一度押して'), res && resultCard(rc, res),
+    w && w.sky && h('p', { class: 'sub' }, w.sky + '、' + windText(w) + '、波' + w.wave + 'cm'), errBox(), closed && !res && !mine && settled(rc.r) && h('p', { class: 'warn' }, voided(rc) ? '公式の結果に載っていない。中止か不成立かもしれない' : 'まだ結果が出ていなかった。締切から5〜10分くらいで出るので、少し待ってからもう一度押して'), res && resultCard(rc, res),
     h('div', { class: 'seg', role: 'group', 'aria-label': '表示の切り替え' }, tabs.map(([k, l]) => h('button', { 'aria-pressed': String(k === view), onclick: () => show(k) }, l)))];
   S.barView = view;
   if (view === 'guess') {
@@ -719,12 +722,15 @@ function viewRace() {
       P[i] == null ? h('span', { class: 'sub' }, '欠場') : h('span', { class: 'two', 'aria-hidden': 'true' }, C ? h('i', { class: 'm', w: (C.win[i] / top * 100).toFixed(1) + '%' }) : null, h('i', { w: (P[i] / top * 100).toFixed(1) + '%' })), P[i] == null ? h('span') : h('span', { class: 'r', style: 'line-height:1.25' }, C ? [n(Math.round(C.win[i] * 100) + '%', 'big'), h('br')] : null, h('span', { class: 'num sub', style: 'font-size:15px' }, Math.round(P[i] * 100) + '%'))))),
     C ? h('div', { class: 'card pad', style: 'margin-top:10px;font-size:14px' }, h('b', {}, '読み方'), up[1] >= 0.05 ? h('p', { style: 'margin-top:4px' }, up[0] + '号艇は、計算のほうが' + Math.round(up[1] * 100) + 'ポイント高い。人気の割に数字がいいので、狙うなら配当のうまみがある側') : null, dn[1] <= -0.05 ? h('p', { style: 'margin-top:4px' }, dn[0] + '号艇は、みんなのほうが' + Math.round(-dn[1] * 100) + 'ポイント高い。計算に入っていない理由(スタートの並び、選手の評判など)で買われているかもしれない') : null, up[1] < 0.05 && dn[1] > -0.05 ? h('p', { style: 'margin-top:4px' }, '2つの見方はほぼ同じ。大きな見落としはなさそう') : null,
       v ? h('p', { class: 'sub', style: 'margin-top:6px' }, 'ただし、これまでの' + v.races + 'レースではみんなの人気のほうが正確だった。差がある艇は「当たる」ではなく「もう一度考える」目印に') : null) : null));
-  const best = x.skips[0];
-  out.push(h('section', {}, h('h2', {}, 'アプリの判定'), x.buys.length ? x.buys.map((b) => h('div', { class: 'dark bet' },
-    h('div', {}, h('div', { class: 'tri' }, b.t.split('-').map(boat)), h('p', { class: 'sub', style: 'margin-top:8px;font-size:14px' }, '確率 ' + pct(b.p) + '% × オッズ ' + b.o + '倍')),
-    h('div', {}, h('p', { class: 'sub r' }, '期待値'), h('div', { class: 'num ev' }, b.ev.toFixed(2)))))
-    : h('div', { class: 'dark' }, h('div', { style: 'font-size:28px;font-weight:900;line-height:1.3' }, '見送り'), h('p', { style: 'font-size:14px;margin-top:6px' }, best ? '買うなら100円あたり何円戻るかを120通りで計算すると、一番いい' + best.t + 'でも' + Math.round(best.ev * 100) + '円くらい。長く買い続けると減っていく計算' : '割のいい目が見つからなかった'),
-      !x.rule.verified && h('p', { class: 'sub', style: 'font-size:14px;margin-top:6px' }, '「買い」を出すのは、計算予想を足すとオッズだけより正確になる、と確かめられてから。' + (v ? '今は、実際に来た目につけていた確率がオッズ' + hit(v.market) + '、計算予想' + hit(v.model) + 'で、まだオッズに負けている。' : '') + '自分の予想は「買い目」から自由にできる'))));
+  if (x.aims) {
+    const A = x.aims, key = ymd(S.shift) + '-' + rc.r, sim = S.test && S.test.aim;
+    const add = () => { const { P: K } = pickState(rc), fresh = A.map((a) => a.t).filter((t) => !K.bets.includes(t)); K.bets.push(...fresh); S.view = 'pick'; history.replaceState(snap(depth), ''); render(); scrollTo(0, 0); };
+    out.push(h('section', {}, h('h2', {}, '狙い目(お試し中)'), A.length ? [h('div', { class: 'dark' }, h('p', { style: 'font-size:14px;margin-bottom:4px' }, '計算とみんなの予想を半分ずつ混ぜて、来る確率の割にオッズが高い目'),
+        A.map((a) => h('div', { class: 'aimrow' }, h('span', { class: 'mini' }, a.t.split('-').map(boat)), h('span', { class: 'sub', style: 'font-size:14px' }, pct(a.p) + '% × ' + a.o + '倍'), h('span', { class: 'r' }, n(Math.round(a.ev * 100) + '円', 'big'), h('span', { class: 'gnote' }, '100円あたり'))))),
+        !closed && h('button', { class: 'ghost', onclick: add }, A.length + '点を買い目に足す')]
+      : h('div', { class: 'dark' }, h('div', { style: 'font-size:28px;font-weight:900;line-height:1.3' }, '見送り'), h('p', { style: 'font-size:14px;margin-top:4px' }, '来る確率の割にオッズが高い目が見つからなかった。無理に買わないのも作戦')),
+      h('p', { class: 'sub', style: 'margin-top:8px' }, '「円」は、確率×オッズで計算した戻りの見込み。100円を超える目だけ出している。', sim ? '過去' + sim.races.toLocaleString() + 'レースの確定オッズで試すと' + sim.bets.toLocaleString() + '点で回収率' + (sim.back / sim.stake * 100).toFixed(0) + '%。ただし数が少なく、本当の実力は' + sim.low.toFixed(0) + '〜' + sim.high.toFixed(0) + '%のどこか。まだ勝てると決まっていないので、実際のお金では買わないで成績を見る段階' : 'まだ勝てると決まっていない')));
+  }
   return out;
 }
 
@@ -778,6 +784,7 @@ async function openDay(d) {
 const md = (d) => +d.slice(2, 4) + '/' + +d.slice(4);
 const verdict = (p) => p <= 5 ? ['順当', ''] : p <= 20 ? ['中穴', 'mid'] : ['大穴', 'big'];
 
+const aimLine = (a) => a.bets ? [h('div', { class: 'row' }, n((a.back / a.bets).toFixed(1) + '%', 'ev-ink'), h('span', { class: 'sub' }, '回収率')), h('p', { style: 'font-size:14px' }, '締切前に直前情報を取った' + a.n + 'レースのうち、狙い目が出たのは' + a.bought + 'レース。' + a.bets + '点を100円ずつ買って、' + a.hit + 'レースで当たり、' + a.back.toLocaleString() + '円の払戻')] : h('p', { style: 'font-size:14px' }, '締切前に直前情報を取った' + a.n + 'レースでは、狙い目は出なかった');
 function viewReview() {
   const out = [];
   if (!S.loaded) return [...out, h('p', { class: 'sub' }, '読み込み中')];
@@ -793,6 +800,7 @@ function viewReview() {
     h('p', { class: 'sub', style: 'margin-top:6px;font-size:14px' }, '1番人気の艇が1着 ' + s.fav + '回 / ' + s.n + 'レース。1コース側(1号艇)の1着は' + s.in + '回で、オッズどおりなら' + s.in_exp.toFixed(1) + '回'),
     h('p', { class: 'sub', style: 'font-size:14px' }, '万舟' + s.big + '本、最高' + s.max.toLocaleString() + '円')),
     s.calc && h('section', {}, h('h2', {}, '計算予想の答え合わせ'), duel(s.calc), h('p', { class: 'sub', style: 'margin-top:8px' }, s.calc.n + 'レースで、締切前に出ていた5点を100円ずつ買った場合。同じレースを人気順の5点と比べている。見込みは、それぞれの%が正しければ当たるはずの回数')),
+    s.aim && h('section', {}, h('h2', {}, '狙い目(お試し中)'), h('div', { class: 'card pad' }, aimLine(s.aim))),
     h('section', {}, h('h2', {}, '人気順に買っていたら'), table(s.tops), h('p', { class: 'sub', style: 'margin-top:8px' }, '3連単を全レースで買った場合。見込みは、オッズどおりなら当たるはずの回数')),
     h('section', {}, h('h2', {}, 'レースごとの予想と結果'), h('p', { class: 'sub', style: 'margin-bottom:8px' }, '3連単120通りの何番人気で決まったか。5番人気までが順当、20番人気までが中穴、それより下が大穴。押すと詳しく見られる'), h('div', { class: 'card' }, v.races.map((r) => {
       const [t, y] = r.tri[0], [vt, vc] = verdict(r.pop), on = S.openR === r.r, w = +t[0], y1 = r.why;
@@ -804,11 +812,14 @@ function viewReview() {
           h('p', { style: 'font-size:14px;margin-top:10px' }, h('b', {}, '勝った' + w + '号艇の6艇中の順位 '), [y1.cls, f('勝率', y1.nat), f('モーター', y1.motor), f('平均ST', y1.st), f('展示', y1.ex)].filter(Boolean).join('、')),
           h('p', { style: 'font-size:14px;margin-top:4px' }, h('b', {}, '当たり目 '), '確率' + pct(r.p) + '%、オッズ' + r.o + '倍'),
           r.calc && h('p', { style: 'font-size:14px;margin-top:4px' }, h('b', {}, '計算予想の5点 '), r.calc.top.map(([t, p], i) => [i ? '、' : '', t === r.calc.hit ? h('b', { style: 'color:var(--teal)' }, t + '(' + pct(p) + '%、的中)') : t + '(' + pct(p) + '%)']), h('span', { class: 'sub' }, r.calc.ex ? ' 展示入り' : ' 前の晩')),
+          r.aim && r.aim.bets.length ? h('p', { style: 'font-size:14px;margin-top:4px' }, h('b', {}, '狙い目 '), r.aim.bets.map((v) => v[0] + '(' + v[1] + '倍)').join('、'), h('b', { style: r.aim.back ? 'color:var(--teal)' : null }, r.aim.back ? ' 的中 ' + r.aim.back.toLocaleString() + '円' : ' はずれ')) : null,
           h('p', { style: 'font-size:14px;margin-top:4px' }, h('b', {}, '人気だった目 '), r.top.slice(0, 3).map((x) => x.t + '(' + x.o + '倍)').join('、')))); }
       return seg; }))));
   const sum = [0, 1, 2].map((i) => S.days.reduce((a, d) => ({ n: d.tops[i].n, hit: a.hit + d.tops[i].hit, exp: a.exp + d.tops[i].exp, stake: a.stake + d.tops[i].stake, back: a.back + d.tops[i].back }), { hit: 0, exp: 0, stake: 0, back: 0 }));
   const N = S.days.reduce((a, d) => a + d.n, 0), I = S.days.reduce((a, d) => a + d.in, 0), IE = S.days.reduce((a, d) => a + d.in_exp, 0);
   out.push(h('section', {}, h('h2', {}, 'これまでの合計'), h('p', { style: 'font-size:14px;margin-bottom:8px' }, S.days.length + '日、' + N + 'レース。1号艇の1着は' + I + '回で、オッズどおりなら' + IE.toFixed(0) + '回'), table(sum)));
+  const as = S.days.map((x) => x.aim).filter(Boolean), at = as.reduce((a, c) => Object.fromEntries(Object.keys(c).map((k) => [k, (a[k] || 0) + c[k]])), {});
+  if (as.length) out.push(h('section', {}, h('h2', {}, '狙い目のこれまで'), h('div', { class: 'card pad' }, aimLine(at))));
   const cs = S.days.map((x) => x.calc).filter(Boolean), ct = cs.reduce((a, c) => Object.fromEntries(Object.keys(c).map((k) => [k, (a[k] || 0) + c[k]])), {});
   if (cs.length) out.push(h('section', {}, h('h2', {}, '計算予想のこれまで'), h('p', { style: 'font-size:14px;margin-bottom:8px' }, cs.length + '日、' + ct.n + 'レース'), duel(ct), ct.n < 300 ? h('p', { class: 'sub', style: 'margin-top:8px' }, '300レースくらいまでは、大きい配当が1本あるかどうかで回収率が大きく動く') : null));
   return out;
@@ -826,7 +837,7 @@ function viewRecord() {
 }
 function viewModel() {
   const t = S.test, date = (d) => +d.slice(0, 4) + '年' + +d.slice(4, 6) + '月', out = [], KIND = { motor: 'モーター', class: '実力上位', start: 'スタート', course: 'コース得意', hot: '今節好調', toda: '戸田得意', weak_in: 'イン不安', f: 'F持ち' };
-  out.push(h('section', { class: 'card pad', style: 'margin-top:16px' }, h('h2', {}, '計算予想ってなに？'), h('p', { style: 'font-size:14px' }, '人の勘ではなく、計算式が出す予想。戸田の過去の結果から、枠、勝率、級別、モーター、今節の走り、コース別の成績、スタート、展示タイムがどれくらい着順に効くかを学んで、3連単120通りそれぞれの確率を出している。'),
+  out.push(h('section', { class: 'card pad', style: 'margin-top:16px' }, h('h2', {}, '計算予想ってなに？'), h('p', { style: 'font-size:14px' }, '人の勘ではなく、計算式が出す予想。戸田の過去の結果から、枠、勝率、級別、モーター、今節の走り、コース別の成績、スタート、展示タイム、風などがどれくらい着順に効くかを学んで、3連単120通りそれぞれの確率を出している。'),
     h('p', { style: 'font-size:14px;margin-top:8px' }, '1着を取る力と、2着や3着に残る力は別々に計算する。たとえば外の枠は、1着は少なくても3着にはよく残る。'),
     h('p', { style: 'font-size:14px;margin-top:8px' }, '毎晩、新しい結果を足して学び直す。' + (t ? '今は' + t.races.toLocaleString() + 'レースで学習ずみ。' : ''))));
   if (t && t.vs) {
@@ -837,9 +848,11 @@ function viewModel() {
         h('p', { class: 'sub', style: 'font-size:14px;margin-top:4px' }, 'オッズは、舟券を買ったみんなの予想の集まり。それより正確に当てられたら「オッズに勝った」ことになる')),
       h('div', { class: 'card pad', style: 'margin-top:10px' }, h('b', {}, 'どっちが正確？'), h('p', { class: 'sub' }, '実際に来た目に、レース前に何%の確率をつけていたか。高いほど正確'),
         bars.map(([l, x, c]) => h('div', { class: 'cmp plain ' + c, style: 'grid-template-columns:96px 1fr 58px;margin-top:10px' }, h('span', { style: 'font-size:14px' }, l), h('div', { 'aria-hidden': 'true' }, h('i', { w: (x / max * 100).toFixed(1) + '%' })), n(x.toFixed(2) + '%', 'big r'))),
-        h('p', { style: 'font-size:14px;margin-top:12px' }, beat ? '2つを合わせると、オッズだけより正確になっている。計算予想が、みんなの見落としを拾えている。' : '計算予想を足しても、オッズだけよりはっきり正確になったとは言えない。今の計算予想が見ているものは、ほとんどみんなも分かっているということ。'), h('p', { class: 'sub', style: 'margin-top:4px' }, v.races.toLocaleString() + 'レースで比べた。まだ少ないので、過去のオッズを毎晩100レースずつ足している。3,000レースまで増えると、小さな差でも本物か偶然かを見分けやすくなる')),
+        h('p', { style: 'font-size:14px;margin-top:12px' }, beat ? '2つを合わせると、オッズだけより正確になっている。計算予想が、みんなの見落としを拾えている。' : '計算予想を足しても、オッズだけよりはっきり正確になったとは言えない。今の計算予想が見ているものは、ほとんどみんなも分かっているということ。'), h('p', { class: 'sub', style: 'margin-top:4px' }, v.races.toLocaleString() + 'レースで比べた。まだ少ないので、過去のオッズを毎晩200レースずつ足している。3,000レースまで増えると、小さな差でも本物か偶然かを見分けやすくなる')),
       h('div', { class: 'card pad', style: 'margin-top:10px' }, h('b', {}, '勝つまでの3つの段階'), h('ol', { class: 'steps' }, steps.map(([a, ok, b], i) => h('li', { class: ok ? 'ok' : i === now ? 'now' : '' }, h('span', { class: 'num mark' }, ok ? '✓' : i + 1), h('div', {}, h('b', {}, a), h('span', { class: 'lv ' + (ok ? '' : i === now ? 'x' : 'm'), style: 'margin-left:8px' }, ok ? 'できた' : i === now ? '今ここ' : 'これから'), h('p', { class: 'sub' }, b))))))));
   }
+  const Q = t && t.aim;
+  if (Q) out.push(h('section', {}, h('h2', {}, '狙い目の実力'), h('div', { class: 'card pad' }, h('div', { class: 'row' }, h('b', { style: 'font-size:22px' }, Q.low > 100 ? '勝てていそう' : Q.high < 100 ? '勝てていない' : 'まだ判定できない'), h('span', { class: 'sub' }, '回収率 ' + (Q.stake ? (Q.back / Q.stake * 100).toFixed(0) + '%' : '-'))), h('p', { style: 'font-size:14px' }, '計算とみんなの予想を半分ずつ混ぜて、確率×オッズが1を超え、来る確率が2%以上の目だけを買った場合。' + Q.races.toLocaleString() + 'レースで' + Q.bets.toLocaleString() + '点買って、当たりは' + Q.hit + '回。'), h('p', { style: 'font-size:14px;margin-top:8px' }, '偶然の幅を考えると、本当の実力は' + Q.low.toFixed(0) + '〜' + Q.high.toFixed(0) + '%のどこか。' + (Q.low > 100 ? '下の端でも100%を超えた。勝てている可能性が高い。' : '下の端が100%を超えるまでは、勝てるとは言えない。オッズのデータが増えるほど、この幅は狭くなる。')), h('p', { class: 'sub', style: 'margin-top:6px' }, '確定オッズで計算している。実際は締切までにオッズが動くので、これより少し下がると思っておく'))));
   const K = S.spotRec && Object.entries(S.spotRec.kinds);
   if (K && K.length) out.push(h('section', {}, h('h2', {}, '見どころは当たるのか'), h('table', {}, h('thead', {}, h('tr', {}, ['', '回数', '1着', '見込み', '3着内'].map((c) => h('th', { scope: 'col', style: 'font-size:12px' }, c)))), h('tbody', {}, K.sort((a, b) => b[1].n - a[1].n).map(([k, x]) => h('tr', {}, h('th', { scope: 'row', style: 'color:var(--ink)' }, KIND[k] || k), h('td', {}, x.n), h('td', {}, x.win), h('td', {}, x.exp.toFixed(1)), h('td', {}, x.top3))))),
     h('p', { class: 'sub', style: 'margin-top:8px' }, S.spotRec.days + '日分。見込みは、オッズどおりなら1着になるはずの回数。1着がこれをずっと上回る見どころは、武器になる候補')));
