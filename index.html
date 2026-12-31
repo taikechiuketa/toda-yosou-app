@@ -64,7 +64,7 @@ thead button.who-link{font-size:11px;text-align:center;line-height:1.25;width:10
 .day{display:grid;grid-template-columns:72px 1fr 72px;align-items:center;margin-top:10px}.day button{min-height:44px;text-decoration:underline}.day button:last-child{text-align:right}.day button[disabled]{color:#8FA5AB;text-decoration:none}.day div{text-align:center;font-weight:700}
 .rv{display:grid;grid-template-columns:40px 1fr auto;gap:8px;align-items:center;width:100%;min-height:60px;border-bottom:1px solid var(--line)}
 .rv[aria-expanded=true]{border-bottom:0}.mini .boat{width:24px;height:24px;border-radius:6px;font-size:15px}.mini{display:inline-flex;gap:4px;vertical-align:middle}
-.chip{font-size:12px;border-radius:6px;padding:2px 7px;background:#DDE7E9;font-weight:700}.chip.mid{background:#FFE9A0}.chip.big{background:#C92A2A;color:#fff}
+.chip{display:inline-block;white-space:nowrap;font-size:12px;border-radius:6px;padding:2px 7px;background:#DDE7E9;font-weight:700}.chip.mid{background:#FFE9A0}.chip.big{background:#C92A2A;color:#fff}
 .open{padding:0 0 14px;border-bottom:1px solid var(--line)}.pv{display:grid;grid-template-columns:26px 1fr 70px 42px 46px;gap:8px;align-items:center;min-height:34px;font-size:14px}.pv .boat{width:24px;height:24px;border-radius:6px;font-size:15px}
 .stat{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border-radius:16px;overflow:hidden}.stat div{background:#fff;padding:10px 4px;text-align:center}.stat .num{display:block;font-size:22px;line-height:1.25}
 .spot{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:center;min-height:52px;border-bottom:1px solid var(--line);font-size:14px;line-height:1.45}.spot:last-child{border-bottom:0}
@@ -89,6 +89,9 @@ details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;t
 .calc{background:#EDF3F4;border-radius:12px;padding:8px 12px;margin-top:8px;font-size:14px}.calc .row{min-height:32px;align-items:center}.calc .total{border-top:1px solid #BFCFD3;margin-top:4px;padding-top:4px}
 .betrow{display:grid;grid-template-columns:82px 1fr auto 40px;gap:8px;align-items:center;min-height:54px;border-bottom:1px solid var(--line)}.betrow:last-child{border-bottom:0}.betrow .x{min-height:44px;text-align:center;font-size:20px;color:var(--sub)}
 .gnote{display:block;font-weight:500;font-size:11px;color:var(--pale);line-height:1.4}
+.whys{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}.whys button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0 5px;border-radius:10px}.whys button[aria-pressed=true]{background:#DDE7E9;box-shadow:inset 0 0 0 2px var(--ink)}.whys button[disabled]{opacity:.5}
+.part{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 50px;gap:10px;align-items:center;min-height:50px;padding:6px 0;border-top:1px solid var(--line)}.pbar{position:relative;height:14px;background:linear-gradient(var(--ink),var(--ink)) 50% 0/1px 100% no-repeat}.pbar i{position:absolute;top:0;left:50%;height:100%;background:var(--teal);border-radius:0 3px 3px 0}.pbar .neg{left:auto;right:50%;background:#C4473A;border-radius:3px 0 0 3px}
+.two{display:block}.two i{display:block;height:9px;border-radius:0 4px 4px 0;background:#A9BFC5;margin:3px 0}.two .m{background:var(--teal)}
 .exr{display:grid;grid-template-columns:34px 1fr 44px 66px;gap:10px;align-items:center;min-height:54px;margin:0 -16px;padding:4px 16px;border-bottom:1px solid var(--line)}.exr:last-child{border-bottom:0;border-radius:0 0 16px 16px}.exr:first-child{border-radius:16px 16px 0 0}.exr.top{background:#FFF0B3}.exn{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.exk{font-weight:700;text-align:center}.exv{font-size:24px;line-height:1.1}
 .card:has(>.exr){padding-top:0;padding-bottom:0;overflow:hidden}
 .slh,.slr{display:grid;grid-template-columns:46px 1fr 48px;gap:8px;align-items:center}.slh{height:26px}.slx{position:relative;height:100%}.slx i{position:absolute;top:5px;transform:translateX(-50%);font-style:normal;font-size:12px;font-weight:700;white-space:nowrap}
@@ -126,7 +129,7 @@ nav button[aria-current=page]{color:var(--ink);font-weight:900;box-shadow:inset 
 const API = 'https://api.github.com/repos/';
 const store = { get(k) { try { return localStorage.getItem('toda.' + k) || ''; } catch { return ''; } }, set(k, v) { try { v ? localStorage.setItem('toda.' + k, v) : localStorage.removeItem('toda.' + k); return true; } catch { return false; } } };
 const cfg = { repo: store.get('repo') || 'taikechiuketa/toda-yosou', token: store.get('token') };
-const S = { tab: 'today', race: null, prog: null, runs: {}, record: null, test: null, err: '', busy: {}, results: null, card: null, racers: null, racer: null, rec: 'me', data: 'racer', showDone: false, view: '', days: null, day: '', reviews: {}, openR: 0, shift: 0, spots: null, forecast: null, motors: null, motor: null, sort: 'form', picks: {}, duel: null, spotRec: null, pick: {}, noteNames: new Set(), notes: {}, noteDraft: {}, sending: {}, sent: {}, stale: '', fresh: false, failed: false, noBulk: false, how: '', took: '', last: 0, progress: null, nightly: null, auto: '', loaded: false };
+const S = { tab: 'today', race: null, prog: null, runs: {}, record: null, test: null, err: '', busy: {}, results: null, card: null, racers: null, racer: null, rec: 'me', data: 'racer', showDone: false, whyBoat: 0, date: '', fromList: false, view: '', days: null, day: '', reviews: {}, openR: 0, shift: 0, spots: null, forecast: null, motors: null, motor: null, sort: 'form', picks: {}, duel: null, spotRec: null, pick: {}, noteNames: new Set(), notes: {}, noteDraft: {}, sending: {}, sent: {}, stale: '', fresh: false, failed: false, noBulk: 0, how: '', took: '', last: 0, progress: null, nightly: null, auto: '', loaded: false };
 const $main = document.getElementById('main');
 
 // 画面の部品。文字はすべてテキストとして入れる
@@ -149,12 +152,12 @@ const pct = (p) => (p * 100).toFixed(1);
 async function gh(path, opt = {}) {
   let r;
   try {
-    r = await fetch(API + cfg.repo + path, { cache: 'no-store', ...opt, headers: { Authorization: 'Bearer ' + cfg.token, Accept: 'application/vnd.github.raw+json', 'X-GitHub-Api-Version': '2022-11-28' } });
-  } catch { throw new Error('通信できなかった。電波を確認して、もう一度ためして'); }
+    r = await fetch(API + cfg.repo + path, { cache: 'no-store', signal: AbortSignal.timeout(20000), ...opt, headers: { Authorization: 'Bearer ' + cfg.token, Accept: 'application/vnd.github.raw+json', 'X-GitHub-Api-Version': '2022-11-28' } });
+  } catch { throw Object.assign(new Error('通信できなかった。電波を確認して、もう一度ためして'), { net: true }); }
   if (r.status === 404 && opt.missing) return null;
   if (r.status === 401) throw new Error('アクセスキーが無効か期限切れ。設定で入れ直して');
   if (r.status === 403 || r.status === 404) throw new Error('GitHubに断られた。設定のリポジトリ名と、キーの権限を確認して');
-  if (!r.ok) throw new Error('GitHubのエラー (' + r.status + ')');
+  if (!r.ok) throw Object.assign(new Error('GitHubのエラー (' + r.status + ')'), { net: r.status >= 500 });
   return r.status === 204 ? null : r.json();
 }
 const file = (p) => gh('/contents/' + p, { missing: true });
@@ -170,7 +173,7 @@ async function fetchBulk(d) {
   const app = ['progress', 'nightly', 'test', 'reviews', 'picks', 'spots'], y = ymd(-1);
   const q = 'query($o:String!,$n:String!,$day:String!,$pk:String!,$r0:String!,$r1:String!){repository(owner:$o,name:$n){day:object(expression:$day)' + tree + ' pk:object(expression:$pk)' + tree + ' notes:object(expression:"main:data/notes"){... on Tree{entries{name}}} r0:object(expression:$r0)' + blob + ' r1:object(expression:$r1)' + blob + ' '
     + app.map((a) => a + ':object(expression:"main:data/app/' + a + '.json")' + blob).join(' ') + '}}';
-  const res = await fetch('https://api.github.com/graphql', { method: 'POST', cache: 'no-store', headers: { Authorization: 'Bearer ' + cfg.token, 'Content-Type': 'application/json' },
+  const res = await fetch('https://api.github.com/graphql', { method: 'POST', cache: 'no-store', signal: AbortSignal.timeout(20000), headers: { Authorization: 'Bearer ' + cfg.token, 'Content-Type': 'application/json' },
     body: JSON.stringify({ query: q, variables: { o: owner, n: name, day: 'main:data/live/' + d, pk: 'main:data/picks/' + d, r0: 'main:data/app/review/' + ymd() + '.json', r1: 'main:data/app/review/' + y + '.json' } }) });
   if (!res.ok) throw new Error('bulk ' + res.status);
   const j = await res.json(), R = j.data && j.data.repository;
@@ -182,7 +185,7 @@ async function fetchBulk(d) {
   for (const f of (R.pk && R.pk.entries) || []) { const v = await read(f.object, 'data/picks/' + d + '/' + f.name); if (v) x.pk[d + '-' + v.r] = v.saves; }
   for (const a of app) x[SUM[a]] = await read(R[a], 'data/app/' + a + '.json');
   for (const [k, dd] of [['r0', ymd()], ['r1', y]]) if (R[k]) x.dayReviews[dd] = await read(R[k], 'data/app/review/' + dd + '.json');
-  return { ...x, day, how: 'まとめて1回' };
+  return { ...x, d, day, how: 'まとめて1回' };
 }
 // 上が使えないときの、1ファイルずつ取る方法
 async function fetchEach(d) {
@@ -191,17 +194,17 @@ async function fetchEach(d) {
   const x = { runs: {}, pk: {}, dayReviews: {}, notes: notes.map((f) => f.name), day: Object.fromEntries(names.map((a, i) => [a, D[i]])) };
   app.forEach((a, i) => { x[SUM[a]] = A[i]; });
   await Promise.all([...live.filter((f) => /^\d+\.json$/.test(f.name)).map(async (f) => { const j = await file(f.path); if (j) x.runs[j.r] = j.runs; }), ...pk.map(async (f) => { const j = await file(f.path); if (j) x.pk[d + '-' + j.r] = j.saves; })]);
-  return { ...x, how: '1つずつ' };
+  return { ...x, d, how: '1つずつ' };
 }
 function apply(x) {
   const D = x.day;
-  Object.assign(S, { prog: D.program || null, results: D.results || null, card: D.card || null, racers: D.racers || null, forecast: D.forecast || null, motors: D.motors || null, spots: D.spots ? D.spots.races : null,
+  Object.assign(S, { date: x.d, prog: D.program || null, results: D.results || null, card: D.card || null, racers: D.racers || null, forecast: D.forecast || null, motors: D.motors || null, spots: D.spots ? D.spots.races : null,
     progress: x.progress, nightly: x.nightly, test: x.test, days: x.reviewsList, duel: x.picksSum, spotRec: x.spotsSum, runs: x.runs, noteNames: new Set(x.notes.map((f) => f.replace('.json', ''))), loaded: true });
   Object.assign(S.picks, x.pk); Object.assign(S.reviews, x.dayReviews);
 }
 // 前回の内容(この端末の中)を先に出し、裏で最新に入れ替える
 const cacheKey = () => 'cache' + S.shift;
-function readCache(d) { try { const c = JSON.parse(store.get(cacheKey())); return c && c.v === 1 && c.d === d && c.repo === cfg.repo ? c : null; } catch { return null; } }
+function readCache(d) { try { const c = JSON.parse(store.get(cacheKey())); return c && c.v === 2 && c.d === d && c.repo === cfg.repo ? c : null; } catch { return null; } }
 function pill() {
   const el = document.getElementById('pill'), t = S.stale;
   el.hidden = !S.fresh && !(S.failed && t); el.className = S.failed && !S.fresh ? 'bad' : '';
@@ -212,28 +215,32 @@ async function load() {
   if (!cfg.token) { S.tab = 'setup'; return render(); }
   const me = ++seq, d = ymd(S.shift), t0 = performance.now();
   S.err = '';
+  if (S.date && S.date !== d) Object.assign(S, { loaded: false, prog: null, runs: {}, results: null, card: null, racers: null, forecast: null, motors: null, spots: null, stale: '', date: '' });
   if (!S.loaded) { const c = readCache(d); if (c) { apply(c.x); S.stale = c.at; render(); } }
   S.fresh = true; S.failed = false; pill();
   try {
     let x;
-    if (S.noBulk) x = await fetchEach(d);
-    else try { x = await fetchBulk(d); } catch (e) { x = await fetchEach(d); S.noBulk = true; }
+    // 一時的な失敗で遅い方法に切り替えたままにしない。2回続けてだめなときだけ切り替える
+    if (S.noBulk >= 2) x = await fetchEach(d);
+    else try { x = await fetchBulk(d); S.noBulk = 0; } catch (e) { x = await fetchEach(d); S.noBulk = (S.noBulk || 0) + 1; }
     if (me !== seq) return;
     apply(x);
     S.stale = jst().slice(11, 16); S.how = x.how; S.took = ((performance.now() - t0) / 1000).toFixed(1);
-    store.set(cacheKey(), JSON.stringify({ v: 1, d, repo: cfg.repo, at: S.stale, x }));
+    store.set(cacheKey(), JSON.stringify({ v: 2, d, repo: cfg.repo, at: S.stale, x }));
   } catch (e) { if (me !== seq) return; S.failed = true; if (!S.stale || !S.loaded) S.err = e.message; else if (/キー|断られた/.test(e.message)) S.err = e.message; }
   S.fresh = false; S.loaded = true; S.last = Date.now(); pill();
   render();
   if (isDay()) openDay(S.day);
-  if (!S.failed) ensure().catch(() => {});
+  if (!S.failed) await ensure().catch(() => {});
+  clearTimeout(waitAuto); if (S.auto) waitAuto = setTimeout(() => { if (S.auto && !document.hidden && !Object.keys(S.busy).length) load(); }, 60000);
 }
+let waitAuto = 0;
 
 // GitHubの定期実行が抜けたときの備え。アプリを開いたときに、済んでいるはずの準備がまだなら動かす
 async function ensure() {
   const now = jst().slice(11, 16), today = ymd(), ago = (k) => Date.now() - (+store.get(k) || 0);
   const kick = async (key, wf, label) => {
-    if (ago(key) < 3 * 3600e3) return;                       // 同じものは3時間に1回まで
+    if (ago(key) < 3 * 3600e3) { S.auto = ago(key) < 12 * 60e3 ? label : ''; render(); return; }                       // 同じものは3時間に1回まで
     const r = await gh('/actions/workflows/' + wf + '/runs?per_page=1'), w = r.workflow_runs[0];
     if (!w || w.status === 'completed') await gh('/actions/workflows/' + wf + '/dispatches', { method: 'POST', body: JSON.stringify({ ref: 'main' }) });
     store.set(key, String(Date.now())); S.auto = label; render();
@@ -246,16 +253,18 @@ async function ensure() {
 }
 
 // 画面の行き来。端末の戻る操作でも1つ前の画面に戻れるように、履歴に積む
-const KEYS = ['motor', 'sort', 'tab', 'race', 'racer', 'rec', 'data', 'showDone', 'view', 'day', 'openR', 'shift'];
+const KEYS = ['motor', 'sort', 'tab', 'race', 'racer', 'rec', 'data', 'showDone', 'view', 'day', 'openR', 'shift', 'fromList'];
 const isDay = () => S.tab === 'record' && S.rec === 'day';
 const snap = (depth) => ({ depth, ...Object.fromEntries(KEYS.map((k) => [k, S[k]])) });
 let depth = 0;
 function go(patch, replace) {
   if (!replace) { history.replaceState({ ...snap(depth), y: scrollY }, ''); depth++; }
-  Object.assign(S, { err: '' }, patch);
+  if ('race' in patch) S.whyBoat = 0;
+  Object.assign(S, { err: '' }, 'race' in patch && !('fromList' in patch) ? { fromList: false } : null, patch);
   history[replace ? 'replaceState' : 'pushState'](snap(depth), '');
   render(); scrollTo(0, 0);
 }
+const toList = () => S.fromList && depth > 0 ? history.back() : go({ race: null, tab: 'today' }, true);
 function goBack(home) { if (depth > 0) history.back(); else go(home, true); }
 addEventListener('popstate', (e) => {
   if (!e.state) return;
@@ -270,31 +279,49 @@ addEventListener('popstate', (e) => {
 const last = (r) => (S.runs[r] || []).slice(-1)[0];
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
+// ボタンで動かした処理が、GitHubの上で失敗して終わっていないか
+async function failed(title, t0) {
+  const j = await gh('/actions/workflows/live.yml/runs?per_page=5').catch(() => null);
+  const w = j && (j.workflow_runs || []).find((v) => v.display_title === title && Date.parse(v.created_at) > t0 - 60000);
+  return !!w && w.status === 'completed' && w.conclusion !== 'success';
+}
 async function start(race) {
-  const d = ymd(), t0 = Date.now(), all = race === 'all', dir = 'data/live/' + d + '/';
-  const before = (S.runs[race] || []).length, mark = S.results && S.results.all_at;
+  if (race in S.busy) return;
+  const d = ymd(), t0 = Date.now(), all = race === 'all', one = typeof race === 'number' && race > 0, dir = 'data/live/' + d + '/';
+  const rc = one && S.prog.races.find((v) => v.r === race), done = rc && passed(rc.time);       // 締切後なら、待つのは結果のほう
+  const before = (S.runs[race] || []).length, mark = S.results && S.results.all_at, was = S.results && S.results.at, here = () => S.date === d;
+  const limit = all ? 720000 : race === 'card' ? 420000 : 150000;
   S.busy[race] = t0; S.err = ''; render();
   try {
     await gh('/actions/workflows/live.yml/dispatches', { method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { race: String(race) } }) });
-    let ok = false;
+    let ok = false, miss = 0, turnNo = 0;
     await sleep(race === 'card' || all ? 20000 : 12000);
-    while (Date.now() - t0 < (all ? 720000 : race === 'card' ? 420000 : 240000) && !ok) {
-      if (race === 0) { const p = await file(dir + 'program.json'); if (p) { if (!S.shift) S.prog = p; ok = true; } }
-      else if (race === 'card') { const c = await file(dir + 'card.json'); if (c && Object.keys(c.races).length >= 12) { if (!S.shift) S.card = c; ok = true; } }
-      else if (all) {
-        const res = await file(dir + 'results.json');
-        if (res) { const more = !S.results || Object.keys(res.races).length !== Object.keys(S.results.races).length; if (!S.shift) S.results = res; ok = !!res.all_at && res.all_at !== mark; const got = !ok && !S.shift && await fillRuns(dir); if ((more || got) && !ok) render(); }
-        if (ok) await load();
-      } else {
-        const j = await file(dir + race + '.json');
-        if (j && j.runs.length > before) { const [res, card] = await Promise.all([file(dir + 'results.json'), file(dir + 'card.json')]); if (!S.shift) { S.runs[race] = j.runs; S.results = res; S.card = card; if (S.race === race && S.view !== 'pick') S.view = passed((S.prog.races.find((v) => v.r === race) || { time: '99:99' }).time) ? '' : 'live'; } ok = true; }
-      }
-      if (!ok) await sleep(all ? 5000 : race === 'card' ? 5000 : 2500);
+    // 先に見てから時間切れを判定する。スマホを閉じている間に終わっていても、戻ったときに拾える
+    for (;;) {
+      try {
+        if (race === 0) { const p = await file(dir + 'program.json'); if (p) { if (here() || !S.prog) S.prog = p; ok = true; } }
+        else if (race === 'card') { const c = await file(dir + 'card.json'); if (c && Object.keys(c.races).length >= S.prog.races.length) { if (here()) S.card = c; ok = true; } }
+        else if (all) {
+          const res = await file(dir + 'results.json');
+          if (res) { const more = !S.results || Object.keys(res.races).length !== Object.keys(S.results.races).length; if (here()) S.results = res; ok = !!res.all_at && res.all_at !== mark; const got = !ok && here() && await fillRuns(dir); if ((more || got) && !ok) render(); }
+          if (ok) await load();
+        } else if (done) {
+          const [res, j] = await Promise.all([file(dir + 'results.json'), file(dir + race + '.json')]);
+          if (res && res.at !== was && Date.parse(res.at) > t0 - 90000 && j) { if (here()) { S.results = res; S.runs[race] = j.runs; } ok = true; }
+        } else {
+          const j = await file(dir + race + '.json');
+          if (j && j.runs.length > before) { if (here()) S.runs[race] = j.runs; ok = true; }
+        }
+        miss = 0;
+      } catch (e) { if (!e.net || ++miss >= 5) throw e; }          // 電波の一瞬の途切れでは、あきらめない
+      if (ok) break;
+      if (++turnNo % 4 === 0 && await failed('取得 ' + race, t0)) throw new Error('公式サイトからうまく取れなかった。少し待ってから、もう一度押して');
+      if (Date.now() - t0 > limit) throw new Error('時間がかかりすぎているので、待つのをやめた。少ししてから右上の「更新」を押すと、入っているかもしれない');
+      await sleep(all || race === 'card' ? 5000 : 2500);
     }
-    if (!ok) throw new Error((all ? 'まとめて取得' : '取得') + 'が時間内に終わらなかった。GitHubのActionsで失敗していないか見てみて');
   } catch (e) { S.err = e.message; }
   delete S.busy[race]; render();
-  if (typeof race === 'number' && race && !S.err) freshCard(d);
+  if (one && !done && !S.err) freshCard(d);
 }
 // まとめて取得の途中で、確定オッズが届いたレースから順に入れる
 const settled = (r) => (S.runs[r] || []).some((x) => x.odds_at === '締切時');
@@ -313,7 +340,7 @@ async function freshCard(d) {
   for (let k = 0; k < 2; k++) {
     await sleep(15000);
     const c = await file('data/live/' + d + '/card.json').catch(() => null);
-    if (S.shift || d !== ymd()) return;
+    if (S.date !== d) return;
     if (c && at(c) !== old) { S.card = c; if (S.view === 'card') render(); return; }
   }
 }
@@ -323,6 +350,11 @@ setInterval(() => document.querySelectorAll('[data-sec]').forEach((el) => { if (
 const errBox = () => S.err && h('p', { class: 'err', role: 'alert' }, S.err);
 const busyText = (k, note) => ['取得中 ', h('span', { 'data-sec': String(k) }, secs(k)), '秒(' + note + ')'];
 const resultOf = (r) => S.results && S.results.races[r];
+// 締切から40分たって取っても結果がない = 中止か不成立
+const late = (rc) => !S.shift && !!S.results && Date.parse(S.results.at) - Date.parse(jst().slice(0, 10) + 'T' + rc.time.padStart(5, '0') + ':00+09:00') > 40 * 60e3;
+const voided = (rc) => late(rc) && !resultOf(rc.r);
+// 払戻が先に出て、6艇の着順は少し遅れて出る
+const whole = (rc) => !!resultOf(rc.r) && (resultOf(rc.r).order.length > 0 || late(rc));
 
 // 選手名。情報があれば押して開ける
 const info = (reg) => S.racers && S.racers.racers[reg];
@@ -333,13 +365,15 @@ const leftText = (t) => { const m = left(t); return m <= 0 ? '締切ずみ' : m 
 const timer = (t) => S.shift ? null : h('span', { 'data-left': t, class: 'left' + (left(t) <= 10 && left(t) > 0 ? ' soon' : '') }, leftText(t));
 setInterval(() => document.querySelectorAll('[data-left]').forEach((el) => { const t = el.dataset.left, m = left(t); el.textContent = leftText(t); el.classList.toggle('soon', m <= 10 && m > 0); }), 15000);
 const raceNav = (rc) => { const i = S.prog.races.indexOf(rc), p = S.prog.races[i - 1], q = S.prog.races[i + 1];
-  return h('div', { class: 'day', style: 'margin:0 0 4px' }, h('button', { disabled: !p, onclick: () => turn(p.r) }, p ? p.r + 'R' : ''), h('button', { style: 'text-align:center', onclick: () => goBack({ race: null }) }, '全レースに戻る'), h('button', { disabled: !q, onclick: () => turn(q.r) }, q ? q.r + 'R' : '')); };
+  return h('div', { class: 'day', style: 'margin:0 0 4px' }, h('button', { disabled: !p, onclick: () => turn(p.r) }, p ? p.r + 'R' : ''), h('button', { style: 'text-align:center', onclick: toList }, '全レースに戻る'), h('button', { disabled: !q, onclick: () => turn(q.r) }, q ? q.r + 'R' : '')); };
 
 
 const segs = (key, label, items, after) => h('div', { class: 'seg', role: 'group', 'aria-label': label }, items.map(([k, l]) => h('button', { 'aria-pressed': String(S[key] === k), onclick: () => { if (S[key] === k) return; go({ [key]: k }, true); if (after) after(k); } }, l)));
 const toDay = (k) => { if (S.shift === k) return; Object.assign(S, { loaded: false, prog: null, stale: '' }); go({ shift: k }, true); load(); };
 const daySeg = () => h('div', { class: 'seg', role: 'group', 'aria-label': '日付', style: 'margin:10px 0 12px' }, [0, 1].map((k) => h('button', { 'aria-pressed': String(S.shift === k), onclick: () => toDay(k) }, (k ? '明日 ' : '今日 ') + md(ymd(k)))));
-const fc = (r) => S.forecast && S.forecast.races[r];
+const early = (r) => S.forecast && S.forecast.races[r];
+const withEx = (r) => S.shift ? null : (S.runs[r] || []).filter((x) => x.calc).slice(-1)[0];
+const fc = (r) => { const x = withEx(r); return x ? x.calc : early(r); };
 const topOf = (r) => { const F = fc(r); if (!F) return null; const [i, p] = Object.entries(F.win).sort((a, b) => b[1] - a[1])[0]; return { i: +i, p }; };
 const levelChip = (r) => { const t = topOf(r); return t ? h('span', { class: 'lv' + (t.p >= 0.45 ? '' : t.p >= 0.35 ? ' m' : ' x') }, t.p >= 0.45 ? '本命寄り' : t.p >= 0.35 ? 'やや本命' : '混戦') : null; };
 // 自分の買い目の結果。予想していなければ null
@@ -354,9 +388,9 @@ function outcome(rc) {
 function raceRow(rc) {
   const closed = passed(rc.time), res = resultOf(rc.r), o = outcome(rc), t = topOf(rc.r);
   const note = closed ? (o ? h('span', { class: 'sub2', style: o.pay ? 'color:var(--teal);font-weight:700' : null }, o.wait ? '予想' + o.s.bets.length + '点、結果待ち' : o.pay ? '的中 ' + o.pay.toLocaleString() + '円' : '予想はずれ') : null)
-    : o ? h('span', { class: 'sub2', style: 'color:var(--teal);font-weight:700' }, '予想ずみ ' + o.s.bets.length + '点') : t ? h('span', { class: 'sub2' }, '軸は' + t.i + '号艇 ' + rc.boats[t.i].name + ' ' + Math.round(t.p * 100) + '%') : null;
+    : o ? h('span', { class: 'sub2', style: 'color:var(--teal);font-weight:700' }, '予想ずみ ' + o.s.bets.length + '点') : t ? h('span', { class: 'sub2' }, t.i + '号艇 ' + rc.boats[t.i].name + ' ' + Math.round(t.p * 100) + '%') : null;
   return h('button', { class: 'race', style: 'min-height:58px', onclick: () => open(rc.r) }, n(rc.r + 'R', 'big'), h('span', { class: 'num sub', style: 'font-size:16px' }, rc.time), h('span', { style: 'line-height:1.35;padding:5px 0' }, rc.name, note),
-    closed ? (res ? h('span', { class: 'r', style: 'line-height:1.25' }, n(res.tri[0][0]), h('br'), h('span', { class: 'num sub' }, res.tri[0][1].toLocaleString() + '円')) : h('span', { class: 'tag' }, S.busy[rc.r] ? '取得中' : '結果未取得')) : levelChip(rc.r));
+    closed ? (res ? h('span', { class: 'r', style: 'line-height:1.25' }, n(res.tri[0][0]), h('br'), h('span', { class: 'num sub' }, res.tri[0][1].toLocaleString() + '円')) : h('span', { class: 'tag' }, S.busy[rc.r] ? '取得中' : voided(rc) ? '結果なし' : '結果未取得')) : levelChip(rc.r));
 }
 
 function viewToday() {
@@ -364,7 +398,7 @@ function viewToday() {
   const head = [h('div', { class: 'row' }, h('h1', {}, '戸田予想'), h('div', { class: 'links' }, h('button', { onclick: () => load() }, '更新'), h('button', { onclick: () => go({ tab: 'setup' }) }, '設定'))), daySeg()];
   if (S.auto) head.push(h('p', { class: 'warn', style: 'margin-top:0' }, S.auto));
   if (!S.loaded) return [head, h('p', { class: 'sub' }, '読み込み中')];
-  if (!p && S.shift) return [head, errBox(), h('section', { class: 'card pad' }, h('p', {}, '明日の出走表はまだない'), h('p', { class: 'sub' }, '毎晩8時ごろに自動で入る。戸田の開催がない日は、その表示になる'))];
+  if (!p && S.shift) return [head, errBox(), h('section', { class: 'card pad' }, h('p', {}, '明日の出走表はまだない'), h('p', { class: 'sub' }, '夜に自動で入る。まだのときは、夜8時をすぎてからアプリを開くと準備が始まる'))];
   if (!p) return [head, errBox(), h('section', { class: 'card pad' }, h('p', {}, '今日の出走表がまだない。下のボタンで読み込めるよ'), h('p', { class: 'sub' }, '戸田の開催がない日は、その表示になる')),
     h('section', {}, h('button', { class: 'go', disabled: 0 in S.busy, onclick: () => start(0) }, 0 in S.busy ? busyText(0, '1分くらい') : '今日の出走表を読み込む'))];
   if (!p.held) return [head, errBox(), h('section', { class: 'card pad' }, (S.shift ? '明日' : '今日') + 'は戸田の開催なし')];
@@ -375,24 +409,24 @@ function viewToday() {
     out.push(h('section', { style: 'margin-top:12px' }, h('button', { class: 'hero', onclick: () => open(next.r) },
       h('div', { class: 'row sub' }, h('span', {}, '次のレース'), h('span', {}, '締切 ' + next.time + ' ', timer(next.time))),
       h('div', { style: 'display:flex;align-items:center;gap:10px;margin-top:6px' }, h('span', { class: 'num', style: 'font-size:46px;line-height:1' }, next.r + 'R'), h('span', { style: 'flex:1' }, next.name), levelChip(next.r)),
-      t && h('p', { style: 'margin-top:8px;font-size:14px' }, '軸は' + t.i + '号艇 ' + next.boats[t.i].name + '、1着の予想' + Math.round(t.p * 100) + '%'), s && h('p', { class: 'sub', style: 'font-size:14px' }, s.boat + '号艇は' + s.short),
+      t && h('p', { style: 'margin-top:8px;font-size:14px' }, '1着の一番手は' + t.i + '号艇 ' + next.boats[t.i].name + '(' + Math.round(t.p * 100) + '%)'), s && h('p', { class: 'sub', style: 'font-size:14px' }, '見どころ：' + s.boat + '号艇は' + s.text),
       h('span', { class: 'cta' }, o ? '予想ずみ ' + o.s.bets.length + '点を見直す' : 'このレースを予想する'))));
-  } else if (!S.shift) out.push(h('section', { class: 'dark', style: 'margin-top:12px' }, h('b', { style: 'font-size:20px' }, '今日のレースは終了'), h('p', { class: 'sub', style: 'font-size:14px' }, '結果は夜8時ごろに自動でそろう'),
+  } else if (!S.shift) out.push(h('section', { class: 'dark', style: 'margin-top:12px' }, h('b', { style: 'font-size:20px' }, '今日のレースは終了'), h('p', { class: 'sub', style: 'font-size:14px' }, 'まだの結果は、夜のうちに自動でそろう'),
       h('button', { class: 'go', style: 'margin-top:12px', onclick: () => toDay(1) }, '明日のレースを予想する'), h('button', { class: 'back', style: 'color:#fff;margin-top:6px', onclick: () => { go({ tab: 'record', rec: 'day', openR: 0 }); openDay(''); } }, '今日を振り返る')));
   // どのレースを狙うか
   const rated = ahead.map((r) => [r.r, topOf(r.r)]).filter(([, t]) => t), firm = rated.filter(([, t]) => t.p >= 0.45).sort((a, b) => b[1].p - a[1].p).slice(0, 4), wild = rated.filter(([, t]) => t.p < 0.32).sort((a, b) => a[1].p - b[1].p).slice(0, 4);
-  if (firm.length || wild.length) out.push(h('section', {}, h('h2', {}, '狙うレースを選ぶ'), h('div', { class: 'card' }, [['堅そう', firm], ['荒れそう', wild]].filter(([, v]) => v.length).map(([l, v]) => h('div', { class: 'aim' }, h('b', {}, l), h('div', {}, v.map(([r]) => h('button', { class: 'num', onclick: () => open(r) }, r + 'R'))))))));
-  if (ahead.length) out.push(h('section', {}, h('h2', {}, S.shift ? '全' + ahead.length + 'レース' : 'これからのレース'), h('div', { class: 'card' }, ahead.map(raceRow))));
+  if (firm.length || wild.length) out.push(h('section', {}, h('h2', {}, '狙うレースを選ぶ'), h('p', { class: 'sub', style: 'margin-bottom:8px' }, '計算予想で1着の一番手が何%かで分けている。45%以上は本命寄り、35%より下は混戦'), h('div', { class: 'card' }, [['堅そう', firm], ['荒れそう', wild]].filter(([, v]) => v.length).map(([l, v]) => h('div', { class: 'aim' }, h('b', {}, l), h('div', {}, v.map(([r]) => h('button', { class: 'num', onclick: () => open(r) }, r + 'R'))))))));
+  if (ahead.length) out.push(h('section', {}, h('h2', {}, S.shift ? '全' + ahead.length + 'レース' : 'これからのレース'), topOf(ahead[0].r) && h('p', { class: 'sub', style: 'margin-bottom:8px' }, '名前と%は、計算予想で1着に一番近い艇とその確率'), h('div', { class: 'card' }, ahead.map(raceRow))));
   if (past.length) {
-    const show = !ahead.length || S.showDone, lack = past.some((r) => !(resultOf(r.r) && (S.runs[r.r] || []).some((x) => x.odds_at === '締切時')));
+    const show = !ahead.length || S.showDone, lack = past.some((r) => !voided(r) && !(whole(r) && settled(r.r)));
     out.push(h('section', {}, ahead.length ? h('button', { class: 'fold', 'aria-expanded': String(show), onclick: () => { S.showDone = !show; history.replaceState(snap(depth), ''); render(); } }, h('span', {}, '終わったレース'), h('span', { class: 'sub', style: 'text-decoration:underline' }, past.length + 'レースを' + (show ? '閉じる' : '見る'))) : h('h2', {}, '終わったレース'),
-      show && (S.busy.all || lack) && [h('button', { class: 'ghost', style: 'margin:4px 0 6px', disabled: !!S.busy.all, onclick: () => start('all') }, S.busy.all ? (past.every((r) => resultOf(r.r)) ? ['確定オッズを取得中 ' + past.filter((r) => settled(r.r)).length + '/' + past.length + 'レース'] : busyText('all', '結果は25秒くらい')) : '結果をまとめて取る'), h('p', { class: 'sub', style: 'margin-bottom:10px' }, S.busy.all ? (past.every((r) => resultOf(r.r)) ? '結果はもう全部出ている。振り返り用のオッズを取っているところ。閉じても大丈夫' : '着順と払戻が先に入る。ほかの操作もできる') : '着順、払戻、展示、確定オッズが入る')],
+      show && (S.busy.all || lack) && [h('button', { class: 'ghost', style: 'margin:4px 0 6px', disabled: !!S.busy.all, onclick: () => start('all') }, S.busy.all ? (past.every((r) => resultOf(r.r) || voided(r)) ? ['確定オッズを取得中 ' + past.filter((r) => settled(r.r)).length + '/' + past.length + 'レース'] : busyText('all', '結果は25秒くらい')) : '結果をまとめて取る'), h('p', { class: 'sub', style: 'margin-bottom:10px' }, S.busy.all ? (past.every((r) => resultOf(r.r) || voided(r)) ? '結果はもう全部出ている。振り返り用のオッズを取っているところ。閉じても大丈夫' : '着順と払戻が先に入る。ほかの操作もできる') : '着順、払戻、展示、確定オッズが入る')],
       show && h('div', { class: 'card' }, past.map(raceRow))));
   }
   return out;
 }
-function open(r) { go({ race: r, view: '' }); }
-const turn = (r) => go({ race: r, view: S.view === 'live' ? '' : S.view }, true);
+function open(r) { go({ race: r, view: '', fromList: true }); }
+const turn = (r) => go({ race: r, fromList: S.fromList, view: S.view === 'live' ? '' : S.view }, true);
 
 // 6艇を横に並べた出走表。項目ごとに一番いい数字に色をつける
 // 買い目とメモの保存。GitHub側で書き込み、書けたのを見届けてから「保存ずみ」にする
@@ -402,14 +436,15 @@ async function send(kind, key, body) {
   try {
     await gh('/actions/workflows/save.yml/dispatches', { method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { kind, key, body: JSON.stringify({ id, ...body }) } }) });
     const [d, r] = key.split('-'), path = kind === 'pick' ? 'data/picks/' + d + '/' + r + '.json' : 'data/notes/' + key + '.json';
-    let ok = false; await sleep(8000);
-    while (!ok && Date.now() - t0 < 120000) {
-      const j = await file(path);
+    let ok = false; let miss = 0; await sleep(8000);
+    for (;;) {
+      let j = null; try { j = await file(path); miss = 0; } catch (e) { if (!e.net || ++miss >= 5) throw e; }
       if (j && kind === 'note' && j.id === id) { S.notes[key] = j; S.noteNames.add(key); delete S.noteDraft[key]; ok = true; }
       if (j && kind === 'pick') { const s = j.saves.find((x) => x.id === id); if (s) { S.picks[key] = j.saves; ok = true; if (s.late) throw new Error('保存が締切に間に合わなかった。この買い目は成績に入らない'); delete S.pick[key]; } }
-      if (!ok) await sleep(4000);
+      if (ok) break;
+      if (Date.now() - t0 > 120000) throw new Error('保存を確認できなかった。通信を確かめて、もう一度押して');
+      await sleep(2500);
     }
-    if (!ok) throw new Error('保存を確認できなかった。通信を確かめて、もう一度押して');
     S.sent[key] = true;
   } catch (e) { S.err = e.message; }
   delete S.sending[key]; render();
@@ -427,26 +462,40 @@ function noteBox(key, title) {
 const spotBox = (rc) => { const v = S.spots && S.spots[rc.r]; if (!v) return null;
   return h('section', { style: 'margin-top:14px' }, h('h2', {}, '見どころ'), v.length ? h('div', { class: 'card' }, v.slice(0, 5).map((s) => h('div', { class: 'spot' }, boat(s.boat), h('span', {}, h('b', {}, s.short), h('br'), s.text)))) : h('div', { class: 'card pad' }, '数字で目立つ艇がいない、混戦のレース')); };
 
+// 1着の確率の内訳。材料ごとに「もし6艇とも同じだったら」との差をポイントで見せる
+const PART = { 枠: '内側ほど有利。戸田の1コースは平均で4割ちょっと勝つ', 全国勝率: 'いちばん基本の実力', 戸田の勝率: '戸田との相性', 級別: 'A1がいちばん上', モーター: '2連率で見た足の良さ', 展示タイム: 'レース直前の足の速さ', 今節の走り: 'この開催で、腕と枠から見込まれるより走れているか' };
+function whyBox(rc, v) {
+  const ids = Object.keys(v.win).sort((a, b) => v.win[b] - v.win[a]), pick = v.win[S.whyBoat] != null ? String(S.whyBoat) : ids[0], ps = v.parts && Object.entries(v.parts[pick]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])), max = ps && Math.max(8, ...ps.map((x) => Math.abs(x[1])));
+  return h('section', { style: 'margin-top:20px' }, h('h2', {}, '1着の確率と、その理由'), h('div', { class: 'card', style: 'padding:12px 12px 14px' },
+    h('div', { class: 'whys', role: 'group', 'aria-label': '理由を見る艇' }, [1, 2, 3, 4, 5, 6].map((i) => h('button', { 'aria-pressed': String(String(i) === pick), disabled: v.win[i] == null, 'aria-label': i + '号艇', onclick: () => { S.whyBoat = i; render(); } }, boat(i), n(v.win[i] == null ? '欠場' : Math.round(v.win[i] * 100) + '%', 'big')))),
+    ps ? [h('p', { style: 'margin:12px 0 4px' }, h('b', {}, pick + '号艇 ' + rc.boats[pick].name), 'が' + Math.round(v.win[pick] * 100) + '%になった理由'),
+      ps.map(([k, x]) => h('div', { class: 'part' }, h('span', { style: 'line-height:1.3' }, h('b', { style: 'font-size:14px' }, k), h('span', { class: 'sub2' }, PART[k])), h('span', { class: 'pbar', 'aria-hidden': 'true' }, h('i', { class: x < 0 ? 'neg' : '', w: (Math.abs(x) / max * 50).toFixed(1) + '%' })), n((x > 0 ? '+' : x < 0 ? '−' : '±') + Math.abs(x).toFixed(1), 'big r'))),
+      h('p', { class: 'sub', style: 'margin-top:8px' }, '数字は、その材料が6艇とも同じだったら確率が何ポイント変わるか。右の緑は後押し、左の赤は足を引っぱった分。効き具合は過去のレースから決めている')] : h('p', { class: 'sub', style: 'margin-top:10px' }, 'このレースは内訳の記録がない')));
+}
+
 // 出走表だけで出した予想。add を渡すと、その買い目を自分の予想に取り込むボタンを出す
 const forecastBox = (rc) => {
-  const F = S.forecast, v = F && F.races[rc.r]; if (!v) return null;
-  const sumOf = (x) => x.top.reduce((a, b) => a + b.p, 0) * 100, all = Object.values(F.races).map(sumOf), sum = sumOf(v), T = F.test, whole = (x) => Math.round(x) + '%';
+  const v = fc(rc.r), x0 = withEx(rc.r), E0 = early(rc.r); if (!v) return null;
+  const sumOf = (x) => x.top.reduce((a, b) => a + b.p, 0) * 100, all = S.prog.races.map((q) => fc(q.r)).filter(Boolean).map(sumOf), sum = sumOf(v), T = v.test || (S.forecast && S.forecast.test) || {}, whole = (x) => Math.round(x) + '%';
   const [a, b, c] = v.top[0].t.split('-'), W = v.win, p1 = W[a], p2 = W[b] / (1 - W[a]), p3 = W[c] / (1 - W[a] - W[b]), max = v.top[0].p;
-  return [h('section', { style: 'margin-top:20px' }, h('h2', {}, '計算予想の5点'), h('p', { class: 'sub', style: 'margin-bottom:8px' }, '%は、その順番どおりに1着、2着、3着が決まる確率'),
+  const moved = x0 && E0 ? Object.keys(v.win).map((i) => [i, E0.win[i] || 0, v.win[i]]).sort((p, q) => Math.abs(q[2] - q[1]) - Math.abs(p[2] - p[1])).filter((q) => Math.abs(q[2] - q[1]) >= 0.02).slice(0, 3) : [];
+  return [x0 ? h('section', { class: 'card pad', style: 'margin-top:14px' }, h('b', {}, '展示タイムを入れて計算し直した予想(' + x0.at.slice(11, 16) + ')'), moved.length ? h('p', { style: 'font-size:14px;margin-top:4px' }, '前の晩から変わった1着の確率は、' + moved.map(([i, a, b]) => i + '号艇 ' + Math.round(a * 100) + '→' + Math.round(b * 100) + '%').join('、')) : h('p', { style: 'font-size:14px;margin-top:4px' }, '展示を入れても、前の晩の予想とほとんど変わらなかった')) : null,
+    v.comment && h('section', { class: 'card pad', style: 'margin-top:14px' }, h('h3', { style: 'margin:0 0 6px;font-size:16px;font-weight:900' }, 'まとめ ', h('span', { class: 'chip' + (v.comment.level === '混戦' ? ' lv x' : v.comment.level === '本命寄り' ? ' lv' : ' lv m') }, v.comment.level)),
+      [['1着', [v.comment.lead]], ['相手', v.comment.mates], ['注意', v.comment.warn]].map(([l, ts]) => h('div', { class: 'why' }, h('b', {}, l), h('div', {}, ts.map((t) => h('p', {}, t)))))),
+    whyBox(rc, v),
+    h('section', { style: 'margin-top:20px' }, h('h2', {}, '計算予想の5点'), h('p', { class: 'sub', style: 'margin-bottom:8px' }, '%は、その順番どおりに1着、2着、3着が決まる確率'),
       h('div', { class: 'card' }, v.top.map((x) => h('div', { class: 'five' }, h('div', { class: 'row', style: 'align-items:center' }, h('span', { style: 'display:flex;align-items:center;gap:10px' }, h('span', { class: 'mini' }, x.t.split('-').map(boat)), h('span', { style: 'font-size:13px' }, x.why || '')), n(pct(x.p) + '%', 'big')),
         h('div', { class: 'bar', style: 'margin:6px 0 4px', 'aria-hidden': 'true' }, h('i', { w: (x.p / max * 100).toFixed(1) + '%' })), h('div', { class: 'row sub', style: 'font-size:12px' }, h('span', {}, 'でたらめに選ぶより' + (x.p * 120).toFixed(1) + '倍来やすい'), h('span', {}, 'トントンは' + Math.ceil(1 / x.p) + '倍'))))),
       h('p', { class: 'sub', style: 'margin-top:8px' }, '3連単は120通りあるので、でたらめなら1点0.8%。「トントン」は、この%が正しいとして、買い続けて損しないために必要なオッズ')),
     meter('5点のどれかが来る見込み', whole(sum), standing(all)(sum), sum, whole, ['5点とも買って、' + (100 / sum).toFixed(1).replace('.0', '') + '回に1回くらい当たる計算。' + (sum >= 25 ? '絞りやすいレース。' : sum >= 18 ? 'ふつうの難しさ。' : '絞りにくいレース。当たりにくいけど、来たときの配当は高くなりやすい。'),
-      T.exp5 ? '過去' + T.races + 'レースでは、見込みの平均' + T.exp5 + '%に対して、実際に当たったのは' + T.hit5 + '%。' + (T.exp5 - T.hit5 > 1.5 ? '強気に出がちなので、割り引いて見るのがちょうどいい。' : T.hit5 - T.exp5 > 1.5 ? '控えめに出がちで、実際はもう少し当たっている。' : 'だいたい見込みどおりに当たっている。') : ''].filter(Boolean), 'レース', ['とても絞りにくい', '絞りにくい', 'ふつう', '絞りやすい', 'とても絞りやすい'], ['荒れそう', '堅そう']),
-    v.comment && h('section', { class: 'card pad', style: 'margin-top:12px' }, h('h3', { style: 'margin:0 0 6px;font-size:16px;font-weight:900' }, 'この予想の根拠 ', h('span', { class: 'chip' + (v.comment.level === '混戦' ? ' lv x' : v.comment.level === '本命寄り' ? ' lv' : ' lv m') }, v.comment.level)),
-      [['軸', [v.comment.lead]], ['相手', v.comment.mates], ['注意', v.comment.warn]].map(([l, ts]) => h('div', { class: 'why' }, h('b', {}, l), h('div', {}, ts.map((t) => h('p', {}, t)))))),
-    h('section', { class: 'card pad', style: 'margin-top:12px' }, h('h3', { style: 'margin:0;font-size:16px;font-weight:900' }, '%の計算のしかた'), h('p', { style: 'font-size:14px;margin-top:6px' }, '枠、全国と戸田の勝率、級別、モーター、今節の走りから、6艇それぞれが1着になる確率を出す。'),
-      h('div', { class: 'wins' }, [1, 2, 3, 4, 5, 6].filter((i) => W[i] != null).map((i) => h('div', {}, boat(i), n(Math.round(W[i] * 100) + '%')))),
-      h('p', { style: 'font-size:14px;margin-top:10px' }, 'あとは、1着から順に決めていって掛け算する。', h('b', { style: 'white-space:nowrap' }, v.top[0].t), 'なら'),
+      T.exp5 ? '過去' + T.races.toLocaleString() + 'レースでは、見込みの平均' + T.exp5 + '%に対して、実際に当たったのは' + T.hit5 + '%。' + (T.exp5 - T.hit5 > 1.5 ? '強気に出がちなので、割り引いて見るのがちょうどいい。' : T.hit5 - T.exp5 > 1.5 ? '控えめに出がちで、実際はもう少し当たっている。' : 'だいたい見込みどおりに当たっている。') : ''].filter(Boolean), 'レース', ['とても絞りにくい', '絞りにくい', 'ふつう', '絞りやすい', 'とても絞りやすい'], ['荒れそう', '堅そう']),
+    h('details', { style: 'margin-top:8px' }, h('summary', {}, '%の計算のしかたを見る'), h('div', { class: 'card pad' }, h('p', { style: 'font-size:14px' }, '1着の確率を出したら、あとは1着から順に決めていって掛け算する。', h('b', { style: 'white-space:nowrap' }, v.top[0].t), 'なら'),
       h('div', { class: 'calc' }, [[a + '号艇が1着', p1], ['残り5艇で' + b + '号艇が一番', p2], ['残り4艇で' + c + '号艇が一番', p3]].map(([l, q], i) => h('div', { class: 'row' }, h('span', {}, (i ? '× ' : '') + l), n(Math.round(q * 100) + '%'))), h('div', { class: 'row total' }, h('b', {}, '= この順番で決まる確率'), n(pct(v.top[0].p) + '%', 'big'))),
-      h('p', { class: 'sub', style: 'margin-top:8px' }, '展示タイムとオッズは入っていない。当日に「直前」で取ると、それも入れて計算し直す'))]; };
+      h('p', { class: 'sub', style: 'margin-top:8px' }, x0 ? '計算に使ったのは出走表と展示タイム。オッズ(みんなの人気)は入れていない' : '計算に使ったのは出走表だけ。当日に「直前」で展示を取ると、それも入れて計算し直す')))]; };
 
 // モーターの調子
+// 公式の競走成績の着順。01〜06は着、ほかは記号
+const rankText = (v) => /^\d+$/.test(v) ? +v + '着' : ({ S: '失格', K: '欠場', F: 'F', L: '出遅れ' })[v[0]] || v;
 const plus = (v) => v == null ? '-' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1);
 const tagChip = (t) => t ? h('span', { class: 'chip' + (t.includes('好調') || t === '上向き' ? ' mid' : ' big') }, t) : null;
 function viewMotors() {
@@ -455,7 +504,7 @@ function viewMotors() {
   return [h('p', { style: 'font-size:14px;margin-top:10px' }, '調子は、100回走ると2着以内が見込みより何回多いか。0がふつうで、+10を超えるとかなり良い。番号を押すと詳しく見られる'),
     h('div', { class: 'seg', role: 'group', 'aria-label': '並べ替え' }, [['form', '調子'], ['rate2', '2連率'], ['exr', '展示']].map(([k, l]) => h('button', { 'aria-pressed': String(S.sort === k), onclick: () => { S.sort = k; history.replaceState(snap(depth), ''); render(); } }, l + '順'))),
     h('section', { class: 'card', style: 'margin-top:14px' }, rs.map(([m, v]) => h('button', { class: 'race', style: 'grid-template-columns:38px 1fr 64px 58px;min-height:60px', onclick: () => go({ motor: m }) }, n(m, 'big'), h('span', { style: 'line-height:1.4' }, v.name, ' ', tagChip(v.tag || (v.trend === '上向き' ? '上向き' : '')), h('span', { class: 'sub2' }, v.runs.map(([r, i]) => r + 'R ' + i + '号艇').join('、'))), h('span', { class: 'r sub', style: 'line-height:1.35' }, S.sort === 'exr' ? ['展示平均', h('br'), n((v.exr ?? '-') + '位')] : ['2連率', h('br'), n(v.rate2.toFixed(1) + '%')]), n(plus(v.form), 'big r')))),
-    h('p', { class: 'sub', style: 'margin-top:8px' }, md(M.from) + '以降の戸田の結果から。走数が少ないものは0に寄せてある。12/29までの検証では、調子のいいモーターは腕と枠の見込みより多く連に絡んだけど、オッズはそれをほぼ織り込んでいた')];
+    h('p', { class: 'sub', style: 'margin-top:8px' }, md(M.from) + '以降の戸田の結果から。走数が少ないものは0に寄せてある。調子のいいモーターは実際によく走るけど、みんなも知っているので、オッズはその分安くなっていることが多い')];
 }
 // 今日のモーターの中での位置。良い側が右になる目盛りと、5段階の言葉で見せる
 const GRADE = [['とても悪い', 'x'], ['悪い', 'x'], ['ふつう', 'm'], ['良い', ''], ['とても良い', '']];
@@ -502,13 +551,16 @@ function viewMotor() {
       X && h('span', {}, h('b', {}, '予想とのつながり '), '戸田では、当日の展示が1位の艇は1着率' + rate(1, 1) + '%、6位の艇は' + rate(6, 1) + '%。普段から速いモーターは、当日も上位に来るかを確かめたい。')].filter(Boolean)),
     X && h('section', {}, h('h2', {}, '展示の順位と結果'), h('table', {}, h('thead', {}, h('tr', {}, ['当日の展示', '1着', '2着以内', '腕と枠の見込み'].map((t) => h('th', { scope: 'col', style: 'font-size:12px' }, t)))), h('tbody', {}, [1, 2, 3, 4, 5, 6].map((k) => h('tr', {}, h('td', {}, k + '位'), h('td', {}, rate(k, 1) + '%'), h('td', { class: X[k][2] > X[k][3] * 1.05 ? 'best' : null }, rate(k, 2) + '%'), h('td', {}, rate(k, 3) + '%'))))), h('p', { class: 'sub', style: 'margin-top:8px' }, md(M.from) + '以降の戸田。色つきは、腕と枠の見込みよりはっきり多く2着以内に入った順位')),
     h('section', {}, h('h2', {}, '今回の出走'), h('div', { class: 'card' }, v.runs.map(([r, i]) => h('button', { class: 'race', style: 'grid-template-columns:42px 34px 1fr', onclick: () => go({ motor: null, tab: 'today', race: r, view: '' }) }, n(r + 'R', 'big'), boat(i), h('span', {}, S.prog.races.find((x) => x.r === r).name))))),
-    v.last.length ? h('section', {}, h('h2', {}, '最近の走り'), h('table', {}, h('thead', {}, h('tr', {}, ['日付', '枠', '展示', '展示順位', '着順'].map((t) => h('th', { scope: 'col', style: 'font-size:12px' }, t)))), h('tbody', {}, v.last.map((x) => h('tr', {}, h('td', { style: 'font-size:14px;white-space:nowrap' }, md(x.d) + ' ' + x.r + 'R'), h('td', {}, h('span', { class: 'mini' }, boat(x.frame))), h('td', {}, x.ex.toFixed(2)), h('td', {}, x.exr + '位'), h('td', { class: x.rank === '01' ? 'best' : null }, /^\d+$/.test(x.rank) ? +x.rank + '着' : x.rank)))))) : null];
+    v.last.length ? h('section', {}, h('h2', {}, '最近の走り'), h('table', {}, h('thead', {}, h('tr', {}, ['日付', '枠', '展示', '展示順位', '着順'].map((t) => h('th', { scope: 'col', style: 'font-size:12px' }, t)))), h('tbody', {}, v.last.map((x) => h('tr', {}, h('td', { style: 'font-size:14px;white-space:nowrap' }, md(x.d) + ' ' + x.r + 'R'), h('td', {}, h('span', { class: 'mini' }, boat(x.frame))), h('td', {}, x.ex.toFixed(2)), h('td', {}, x.exr + '位'), h('td', { class: x.rank === '01' ? 'best' : null }, rankText(x.rank))))))) : null];
 }
 
 const saveOf = (key) => (S.picks[key] || []).filter((x) => !x.late).slice(-1)[0];
 function pickState(rc) {
   const key = ymd(S.shift) + '-' + rc.r, saved = saveOf(key);
-  const P = S.pick[key] ||= { sel: [[], [], []], bets: saved ? [...saved.bets] : [], yen: saved ? saved.yen : 100 };
+  const sig = (b, y) => JSON.stringify([[...b].sort(), y]), made = () => { const b = saved ? [...saved.bets] : [], y = saved ? saved.yen : 100; return { sel: [[], [], []], bets: b, yen: y, base: sig(b, y) }; };
+  let P = S.pick[key];
+  if (!P) P = S.pick[key] = made();
+  else if (sig(P.bets, P.yen) === P.base && P.base !== made().base) P = S.pick[key] = { ...made(), sel: P.sel };      // 手をつけていなければ、届いた保存ずみの内容に合わせる
   const same = JSON.stringify([...P.bets].sort()) === JSON.stringify(saved ? [...saved.bets].sort() : []) && (!saved || P.yen === saved.yen);
   return { key, saved, P, same, busy: S.sending[key] };
 }
@@ -554,9 +606,9 @@ function pickBox(rc) {
 // 画面の下に出す「次にやること」。レースの状態で変わる
 function actionBar(rc, view) {
   const i = S.prog.races.indexOf(rc), q = S.prog.races[i + 1], show = (k) => { S.view = k; history.replaceState(snap(depth), ''); render(); scrollTo(0, 0); };
-  const next = () => q ? h('button', { class: 'go next', onclick: () => go({ race: q.r, view: '' }, true) }, '次の' + q.r + 'Rへ') : h('button', { class: 'go next', onclick: () => goBack({ race: null }) }, 'レース一覧へ');
+  const next = () => q ? h('button', { class: 'go next', onclick: () => go({ race: q.r, view: '', fromList: S.fromList }, true) }, '次の' + q.r + 'Rへ') : h('button', { class: 'go next', onclick: toList }, 'レース一覧へ');
   const busy = !!S.busy[rc.r], x = last(rc.r);
-  if (passed(rc.time)) return resultOf(rc.r) && !busy ? next() : h('button', { class: 'go', disabled: busy, onclick: () => start(rc.r) }, busy ? busyText(rc.r, '25秒くらい') : '結果を取る');
+  if (passed(rc.time)) return (resultOf(rc.r) || voided(rc)) && !busy ? next() : h('button', { class: 'go', disabled: busy, onclick: () => start(rc.r) }, busy ? busyText(rc.r, '25秒くらい') : '結果を取る');
   const { key, saved, P, same, busy: saving } = pickState(rc);
   if (view === 'pick') {
     if (saving) return h('button', { class: 'go', disabled: true }, '保存中(20秒くらい)');
@@ -587,7 +639,7 @@ function exhibit(rc, x) {
     const val = (st) => { const v = parseFloat(st.replace(/[FL]/, '')); return st[0] === 'F' ? -v : v; }, moved = x.start.map((s, i) => [s.n, i + 1]).filter(([a, c]) => a !== c);
     const L = 76, at = (v) => v < 0 ? Math.min(98, L + -v / 0.1 * 20) : Math.max(19, L - v / 0.3 * 58);
     out.push(h('section', {}, h('h2', {}, 'スタート展示'),
-      h('p', { style: 'font-size:14px;margin-bottom:8px' }, x.start.length < 6 ? '出ているのは' + x.start.length + '艇' : moved.length ? h('b', { style: 'color:#8A1F14' }, '並びが枠とちがう。' + moved.map(([a, c]) => a + '号艇が' + c + 'コース').join('、')) : '枠なりの並び。1〜6号艇がそのまま1〜6コース'),
+      h('p', { style: 'font-size:14px;margin-bottom:8px' }, x.start.length < 6 ? '出ているのは' + x.start.length + '艇' : moved.length ? h('b', { style: 'color:#8A1F14' }, '並びが枠とちがう。' + moved.map(([a, c]) => a + '号艇が' + c + 'コース').join('、') + '。計算予想は枠どおりに走る前提なので、この変化は入っていない') : '枠なりの並び。1〜6号艇がそのまま1〜6コース'),
       h('div', { class: 'card slit' }, h('div', { class: 'slh' }, h('span'), h('span', { class: 'slx' }, h('i', { style: 'left:' + L + '%' }, 'スタートライン')), h('span')),
         x.start.map((s, i) => { const v = val(s.st), f = v < 0, usual = C && C[s.n] && C[s.n].st;
           return h('div', { class: 'slr' }, h('span', { class: 'sub' }, (i + 1) + 'コース'), h('div', { class: 'sll', style: '--l:' + L + '%' }, h('span', { style: 'left:' + at(v).toFixed(1) + '%' }, boat(s.n))),
@@ -639,7 +691,7 @@ function viewRace() {
   const tabs = [['guess', '予想'], ['card', '出走表'], ...(S.shift ? [] : [['live', '直前']]), ['pick', '買い目']], view = tabs.some(([k]) => k === S.view) ? S.view : 'guess', noteKey = 'race-' + ymd(S.shift) + '-' + rc.r;
   const show = (k) => { S.view = k; history.replaceState(snap(depth), ''); render(); };
   const out = [raceNav(rc), h('div', { class: 'row', style: 'gap:6px' }, h('h1', { style: 'font-size:24px' }, rc.r + 'R ' + rc.name), h('span', { style: 'white-space:nowrap' }, closed ? '締切ずみ' : '締切 ', closed ? null : rc.time, ' ', !closed && timer(rc.time))),
-    w && w.sky && h('p', { class: 'sub' }, w.sky + '、風' + w.wind + 'm、波' + w.wave + 'cm'), errBox(), res && resultCard(rc, res),
+    w && w.sky && h('p', { class: 'sub' }, w.sky + '、風' + w.wind + 'm、波' + w.wave + 'cm'), errBox(), closed && !res && !mine && settled(rc.r) && h('p', { class: 'warn' }, voided(rc) ? '公式の結果に載っていない。中止か不成立かもしれない' : 'まだ結果が出ていなかった。締切から5〜10分くらいで出るので、少し待ってからもう一度押して'), res && resultCard(rc, res),
     h('div', { class: 'seg', role: 'group', 'aria-label': '表示の切り替え' }, tabs.map(([k, l]) => h('button', { 'aria-pressed': String(k === view), onclick: () => show(k) }, l)))];
   S.barView = view;
   if (view === 'guess') {
@@ -649,32 +701,26 @@ function viewRace() {
   if (view === 'card') { out.push(h('section', { style: 'margin-top:14px' }, cardTable(rc))); return out; }
   if (view === 'pick') { out.push(...pickBox(rc)); return out; }
   // 下のボタンが同じ働きをするときは、こちらには出さない
-  const twin = mine || (closed ? !res : left(rc.time) <= 30 && (!x || x.state === 'wait'));
-  out.push(h('section', { style: 'margin-top:14px' }, x ? h('p', { class: 'sub' }, x.at.slice(11, 16) + 'に取得。オッズは' + (x.odds_at || '時刻不明') + (x.odds_at === '締切時' ? 'の確定値' : '時点')) : h('div', { class: 'card pad' }, closed ? '締切までに取っていない。確定オッズなら今からでも見られる' : '展示が終わったら取れる。展示タイム、オッズ、1着になる確率が出る'),
-    twin ? null : h('button', { class: 'ghost', onclick: () => start(rc.r) }, closed ? '確定オッズを取' + (x ? 'り直す' : 'る') : x ? '最新のオッズに更新' : '直前情報とオッズを取る')));
+  const twin = mine || (closed ? !res && !voided(rc) || settled(rc.r) : left(rc.time) <= 30 && (!x || x.state === 'wait'));
+  out.push(h('section', { style: 'margin-top:14px' }, x ? h('p', { class: 'sub' }, x.at.slice(11, 16) + 'に取得。' + (x.no_odds ? 'オッズは発売前' : x.odds_at === '締切時' ? 'オッズは確定値' : 'オッズは' + (x.odds_at || x.at.slice(11, 16)) + '時点で、締切まで動く')) : h('div', { class: 'card pad' }, closed ? '締切までに取っていない。確定オッズなら今からでも見られる' : '展示が終わったら取れる。展示タイム、オッズ、1着になる確率が出る'),
+    twin ? null : h('button', { class: 'ghost', onclick: () => start(rc.r) }, closed ? '確定オッズを取る' : x ? '最新のオッズに更新' : '直前情報とオッズを取る')));
   if (!x) return out;
-  if (x && x.state === 'wait') out.push(h('p', { class: 'warn' }, closed ? '展示の情報が読み取れなかった' : x.no_odds ? 'オッズと展示はまだ出ていない。レースが近づいたらもう一度押して' : '展示がまだ終わってない。展示のあとにもう一度押して'));
+  if (x.state === 'wait') out.push(h('p', { class: 'warn' }, closed ? '展示の情報が読み取れなかった' : x.no_odds ? 'オッズと展示はまだ出ていない。レースが近づいたらもう一度押して' : '展示がまだ終わってない。展示のあとにもう一度押して'));
   out.push(...exhibit(rc, x));
-  if (x && x.state !== 'wait') {
-    out.push(h('section', {}, h('h2', {}, '判定'), x.buys.length ? x.buys.map((b) => h('div', { class: 'dark bet' },
-      h('div', {}, h('div', { class: 'tri' }, b.t.split('-').map(boat)), h('p', { class: 'sub', style: 'margin-top:8px;font-size:14px' }, '確率 ' + pct(b.p) + '% × オッズ ' + b.o + '倍')),
-      h('div', {}, h('p', { class: 'sub r' }, '期待値'), h('div', { class: 'num ev' }, b.ev.toFixed(2)))))
-      : h('div', { class: 'dark' }, h('div', { style: 'font-size:28px;font-weight:900;line-height:1.3' }, '見送り'), h('p', { class: 'sub', style: 'font-size:14px;margin-top:6px' },
-        x.rule.verified ? '割安な目がないので、このレースは買わない' : 'まだオッズを上回る予想ができていないので、どのレースも買いは出さない'))));
-    const F = S.forecast && S.forecast.races[rc.r], notes = [];
-    if (F) { const df = Object.keys(x.win).map((i) => [i, x.win[i] - F.win[i]]).sort((a, b) => b[1] - a[1]), up = df[0], dn = df[df.length - 1], say = (i) => i + '号艇(前の晩の予想' + Math.round(F.win[i] * 100) + '%、オッズ' + Math.round(x.win[i] * 100) + '%)';
-      if (up[1] >= 0.08) notes.push(['人気', 'みんなは出走表の数字より高く見ている。' + say(up[0])]); if (dn[1] <= -0.08) notes.push(['不人気', 'みんなは出走表の数字より低く見ている。' + say(dn[0])]); }
-    if (notes.length) out.push(h('section', {}, h('h2', {}, '直前で変わったこと'), h('div', { class: 'card' }, notes.map(([l, t], i) => h('div', { class: 'why', style: 'grid-template-columns:52px 1fr' + (i ? '' : ';border-top:0') }, h('b', {}, l), h('p', {}, t))))));
-    if (x.skips.length) out.push(h('section', {}, h('h2', {}, '参考：期待値の高い順'), h('p', { style: 'font-size:14px;margin-bottom:8px' }, '確率×オッズ。1を超えないと、買い続けるほど減る計算'),
-      h('div', { class: 'card' }, x.skips.map((s) => h('div', { class: 'line skip' }, n(s.t, 'big'), h('span', { class: 'sub', style: 'font-size:14px' }, pct(s.p) + '% × ' + s.o + '倍'), n(s.ev.toFixed(2), 'big'))))));
-  }
-  if (x.win) {
-  out.push(h('section', {}, h('h2', {}, '1着になる確率'), h('div', { class: 'card' }, [1, 2, 3, 4, 5, 6].map((i) => {
-    const b = rc.boats[i], p = x && x.win ? x.win[i] : null;
-    return h('div', { class: 'line who' }, boat(i), h('span', { style: 'line-height:1.35' }, who(b), h('br'), h('span', { class: 'sub', style: 'font-size:12px' }, b.cls + ' 勝率' + b.win.toFixed(2))),
-      p != null ? h('div', { class: 'bar', 'aria-hidden': 'true' }, h('i', { w: pct(p) + '%' })) : h('span', { class: 'sub' }, x && x.win ? '欠場' : 'モーター ' + b.motor2.toFixed(1) + '%'), p != null ? n(Math.round(p * 100) + '%', 'big r') : h('span'));
-  }))));
-  }
+  if (x.state === 'wait' || !x.win) return out;
+  const C = x.calc, P = x.pop || x.win, ids = [1, 2, 3, 4, 5, 6], v = S.test && S.test.vs, hit = (q) => (Math.exp(-q) * 100).toFixed(2) + '%', top = Math.max(...Object.values(P), ...(C ? Object.values(C.win) : [0]));
+  const gap = C ? Object.keys(P).map((i) => [i, C.win[i] - P[i]]).sort((a, b) => b[1] - a[1]) : [], up = gap[0], dn = gap[gap.length - 1];
+  out.push(h('section', {}, h('h2', {}, C ? '計算予想とみんなの人気' : 'みんなの人気'), h('p', { style: 'font-size:14px;margin-bottom:8px' }, C ? '1着の確率を2通りで比べたもの。上の緑が計算予想(展示入り)、下の灰色がオッズから逆算した「みんなの人気」' : 'オッズから逆算した1着の確率。人気がある艇ほど高い'),
+    h('div', { class: 'card' }, ids.map((i) => h('div', { class: 'line who', style: 'min-height:58px' }, boat(i), h('span', { style: 'line-height:1.35' }, who(rc.boats[i]), h('span', { class: 'sub2' }, rc.boats[i].cls + ' 勝率' + rc.boats[i].win.toFixed(2))),
+      P[i] == null ? h('span', { class: 'sub' }, '欠場') : h('span', { class: 'two', 'aria-hidden': 'true' }, C ? h('i', { class: 'm', w: (C.win[i] / top * 100).toFixed(1) + '%' }) : null, h('i', { w: (P[i] / top * 100).toFixed(1) + '%' })), P[i] == null ? h('span') : h('span', { class: 'r', style: 'line-height:1.25' }, C ? [n(Math.round(C.win[i] * 100) + '%', 'big'), h('br')] : null, h('span', { class: 'num sub', style: 'font-size:15px' }, Math.round(P[i] * 100) + '%'))))),
+    C ? h('div', { class: 'card pad', style: 'margin-top:10px;font-size:14px' }, h('b', {}, '読み方'), up[1] >= 0.05 ? h('p', { style: 'margin-top:4px' }, up[0] + '号艇は、計算のほうが' + Math.round(up[1] * 100) + 'ポイント高い。人気の割に数字がいいので、狙うなら配当のうまみがある側') : null, dn[1] <= -0.05 ? h('p', { style: 'margin-top:4px' }, dn[0] + '号艇は、みんなのほうが' + Math.round(-dn[1] * 100) + 'ポイント高い。計算に入っていない理由(スタートの並び、選手の評判など)で買われているかもしれない') : null, up[1] < 0.05 && dn[1] > -0.05 ? h('p', { style: 'margin-top:4px' }, '2つの見方はほぼ同じ。大きな見落としはなさそう') : null,
+      v ? h('p', { class: 'sub', style: 'margin-top:6px' }, 'ただし、これまでの' + v.races + 'レースではみんなの人気のほうが正確だった。差がある艇は「当たる」ではなく「もう一度考える」目印に') : null) : null));
+  const best = x.skips[0];
+  out.push(h('section', {}, h('h2', {}, 'アプリの判定'), x.buys.length ? x.buys.map((b) => h('div', { class: 'dark bet' },
+    h('div', {}, h('div', { class: 'tri' }, b.t.split('-').map(boat)), h('p', { class: 'sub', style: 'margin-top:8px;font-size:14px' }, '確率 ' + pct(b.p) + '% × オッズ ' + b.o + '倍')),
+    h('div', {}, h('p', { class: 'sub r' }, '期待値'), h('div', { class: 'num ev' }, b.ev.toFixed(2)))))
+    : h('div', { class: 'dark' }, h('div', { style: 'font-size:28px;font-weight:900;line-height:1.3' }, '見送り'), h('p', { style: 'font-size:14px;margin-top:6px' }, best ? '買うなら100円あたり何円戻るかを120通りで計算すると、一番いい' + best.t + 'でも' + Math.round(best.ev * 100) + '円くらい。長く買い続けると減っていく計算' : '割のいい目が見つからなかった'),
+      !x.rule.verified && h('p', { class: 'sub', style: 'font-size:14px;margin-top:6px' }, '「買い」を出すのは、計算予想を足すとオッズだけより正確になる、と確かめられてから。' + (v ? '今は、実際に来た目につけていた確率がオッズ' + hit(v.market) + '、計算予想' + hit(v.model) + 'で、まだオッズに負けている。' : '') + '自分の予想は「買い目」から自由にできる'))));
   return out;
 }
 
@@ -702,14 +748,14 @@ function viewRacer() {
     return h('button', { class: 'race', style: 'grid-template-columns:42px 34px 1fr auto', onclick: () => go({ racer: null, motor: null, tab: 'today', race: r, view: '' }) }, n(r + 'R', 'big'), boat(i), h('span', {}, S.prog.races.find((v) => v.r === r).name), h('b', {}, o ? o[0] : '')); }))));
   out.push(noteBox('racer-' + g, 'この選手のメモ'));
   out.push(h('section', {}, h('h2', {}, '最近の戸田'), x.toda.length ? h('table', {}, h('thead', {}, h('tr', {}, ['日付', '枠', '進入', '展示', 'ST', '着順'].map((t) => h('th', { scope: 'col', style: 'font-size:12px' }, t)))),
-    h('tbody', {}, x.toda.map((v) => h('tr', {}, h('td', { style: 'font-size:14px;white-space:nowrap' }, +v.d.slice(2, 4) + '/' + +v.d.slice(4) + ' ' + v.r + 'R'), h('td', {}, h('span', { class: 'mini' }, boat(v.frame))), h('td', {}, v.course || '-'), h('td', {}, v.ex ? v.ex.toFixed(2) : '-'), h('td', {}, v.st != null ? v.st.toFixed(2) : '-'), h('td', { class: v.rank === '01' ? 'best' : null }, /^\d+$/.test(v.rank) ? +v.rank + '着' : v.rank))))) : h('div', { class: 'card pad' }, '集めてある期間には、昨日までの戸田の出走がない')));
+    h('tbody', {}, x.toda.map((v) => h('tr', {}, h('td', { style: 'font-size:14px;white-space:nowrap' }, +v.d.slice(2, 4) + '/' + +v.d.slice(4) + ' ' + v.r + 'R'), h('td', {}, h('span', { class: 'mini' }, boat(v.frame))), h('td', {}, v.course || '-'), h('td', {}, v.ex ? v.ex.toFixed(2) : '-'), h('td', {}, v.st != null ? v.st.toFixed(2) : '-'), h('td', { class: v.rank === '01' ? 'best' : null }, rankText(v.rank)))))) : h('div', { class: 'card pad' }, '集めてある期間には、昨日までの戸田の出走がない')));
   return out;
 }
 
 function viewList() {
   const rs = Object.entries(S.racers.racers).map(([g, x]) => ({ reg: g, name: nameOf(g), ...x, name2: x.name })).sort((a, b) => (b.win || 0) - (a.win || 0));
-  return [h('p', { class: 'sub', style: 'margin-top:10px' }, '勝率の高い順。名前を押すと詳しく見られる'),
-    h('section', { class: 'card', style: 'margin-top:14px' }, rs.map((x) => h('div', { class: 'line', style: 'grid-template-columns:32px 1fr 62px 52px' }, n(x.cls || '-'), who({ reg: x.reg, name: nameOf(x.reg) }), h('span', { class: 'sub' }, (x.runs || []).map((r) => r[0] + 'R').join(' '), S.noteNames.has('racer-' + x.reg) ? h('span', { class: 'sub2' }, 'メモあり') : null), n(x.win != null ? x.win.toFixed(2) : '-', 'big r'))))];
+  return [h('p', { class: 'sub', style: 'margin-top:10px' }, '左が級別、右が全国勝率。勝率の高い順。名前を押すと詳しく見られる'),
+    h('section', { class: 'card', style: 'margin-top:14px' }, rs.map((x) => h('div', { class: 'line', style: 'grid-template-columns:32px 1fr 62px 52px' }, n(x.cls || '-'), who({ reg: x.reg, name: nameOf(x.reg) }), h('span', { class: 'sub' }, (x.runs || []).map((r) => r[0] + 'R').join(' '), S.noteNames.has('racer-' + x.reg) ? h('span', { class: 'sub2' }, 'メモあり') : null), n(x.win ? x.win.toFixed(2) : '-', 'big r'))))];
 }
 
 function viewData() {
@@ -722,7 +768,7 @@ function viewData() {
 async function openDay(d) {
   if (!S.days || !S.days.length) return render();
   S.day = S.days.some((x) => x.date === d) ? d : S.days[0].date;
-  if (!S.reviews[S.day]) { try { S.reviews[S.day] = await file('data/app/review/' + S.day + '.json'); } catch (e) { S.err = e.message; } }
+  if (!S.reviews[S.day]) { try { S.reviews[S.day] = await file('data/app/review/' + S.day + '.json') || { none: true }; } catch (e) { S.err = e.message; } }
   render();
 }
 const md = (d) => +d.slice(2, 4) + '/' + +d.slice(4);
@@ -734,26 +780,28 @@ function viewReview() {
   if (!S.days || !S.days.length) return [...out, h('section', { class: 'card pad' }, 'まだ振り返れる日がない')];
   const k = S.days.findIndex((x) => x.date === S.day), v = S.reviews[S.day], go = (i) => { S.openR = 0; openDay(S.days[i].date); };
   out.push(h('div', { class: 'day' }, h('button', { disabled: k < 0 || k >= S.days.length - 1, onclick: () => go(k + 1) }, '前の日'), h('div', {}, S.day ? md(S.day) + ' ' + (v ? v.day : '') : ''), h('button', { disabled: k <= 0, onclick: () => go(k - 1) }, '次の日')));
-  if (!v) return [...out, h('p', { class: 'sub' }, '読み込み中')];
+  if (!v) return [...out, h('p', { class: 'sub' }, S.err ? '読み込めなかった' : '読み込み中')];
+  if (v.none) return [...out, h('section', { class: 'card pad' }, 'この日の振り返りは、まだできていない')];
   const s = v.sum, count = (f) => v.races.filter((r) => f(r.pop)).length, roi = (t) => (t.back / t.stake * 100).toFixed(1) + '%';
   const table = (tops) => h('table', {}, h('thead', {}, h('tr', {}, ['買い方', '当たり', '見込み', '回収率'].map((t) => h('th', { scope: 'col', style: 'font-size:12px' }, t)))), h('tbody', {}, tops.map((t) => h('tr', {}, h('td', { style: 'font-size:14px' }, '人気' + t.n + '点'), h('td', {}, t.hit + '回'), h('td', {}, t.exp.toFixed(1) + '回'), h('td', { class: t.back >= t.stake ? 'best' : null }, roi(t))))));
   out.push(h('section', { class: 'dark', style: 'margin-top:12px' }, h('div', { style: 'font-size:22px;font-weight:900;line-height:1.4' }, '順当' + count((p) => p <= 5) + '、中穴' + count((p) => p > 5 && p <= 20) + '、大穴' + count((p) => p > 20)),
-    h('p', { class: 'sub', style: 'margin-top:6px;font-size:14px' }, '本命の艇が1着 ' + s.fav + '回 / ' + s.n + 'レース。イン1着は' + s.in + '回で、オッズの見込みは' + s.in_exp.toFixed(1) + '回'),
+    h('p', { class: 'sub', style: 'margin-top:6px;font-size:14px' }, '1番人気の艇が1着 ' + s.fav + '回 / ' + s.n + 'レース。1コース側(1号艇)の1着は' + s.in + '回で、オッズどおりなら' + s.in_exp.toFixed(1) + '回'),
     h('p', { class: 'sub', style: 'font-size:14px' }, '万舟' + s.big + '本、最高' + s.max.toLocaleString() + '円')),
     h('section', {}, h('h2', {}, '人気順に買っていたら'), table(s.tops), h('p', { class: 'sub', style: 'margin-top:8px' }, '3連単を全レースで買った場合。見込みは、オッズどおりなら当たるはずの回数')),
-    h('section', {}, h('h2', {}, 'レースごとの予想と結果'), h('p', { class: 'sub', style: 'margin-bottom:8px' }, '順当は5番人気まで、中穴は20番人気まで。押すと詳しく見られる'), h('div', { class: 'card' }, v.races.map((r) => {
+    h('section', {}, h('h2', {}, 'レースごとの予想と結果'), h('p', { class: 'sub', style: 'margin-bottom:8px' }, '3連単120通りの何番人気で決まったか。5番人気までが順当、20番人気までが中穴、それより下が大穴。押すと詳しく見られる'), h('div', { class: 'card' }, v.races.map((r) => {
       const [t, y] = r.tri[0], [vt, vc] = verdict(r.pop), on = S.openR === r.r, w = +t[0], y1 = r.why;
       const seg = [h('button', { class: 'rv', 'aria-expanded': String(on), onclick: () => { S.openR = on ? 0 : r.r; render(); } }, n(r.r + 'R', 'big'), h('span', {}, h('span', { class: 'mini' }, t.split('-').map(boat)), h('br'), h('span', { class: 'sub' }, r.pop + '番人気' + (r.how ? '、' + r.how : ''))), h('span', { class: 'r' }, n(y.toLocaleString() + '円', 'big'), h('br'), h('span', { class: 'chip ' + vc }, vt)))];
       if (on) { const place = Object.fromEntries(r.order.map(([a, i]) => [i, a])), f = (l, z) => z ? l + z + '位' : null;
-        seg.push(h('div', { class: 'open' }, h('div', { class: 'pv sub' }, h('span'), h('span', {}, '選手'), h('span', {}, '1着の予想'), h('span'), h('span', { class: 'r' }, '結果')),
+        seg.push(h('div', { class: 'open' }, h('div', { class: 'pv sub' }, h('span'), h('span', {}, '選手'), h('span', {}, '1着の人気'), h('span'), h('span', { class: 'r' }, '結果')),
           [1, 2, 3, 4, 5, 6].map((i) => h('div', { class: 'pv' }, boat(i), h('span', { style: i === w ? 'font-weight:900' : null }, r.names[i]), h('div', { class: 'bar', 'aria-hidden': 'true' }, h('i', { w: pct(r.win[i]) + '%' })), n(Math.round(r.win[i] * 100) + '%', 'r'), h('b', { class: 'r' }, place[i] ? (/^\d$/.test(place[i]) ? place[i] + '着' : place[i]) : '-'))),
-          h('p', { style: 'font-size:14px;margin-top:10px' }, h('b', {}, '勝った' + w + '号艇 '), [y1.cls, f('勝率', y1.nat), f('モーター', y1.motor), f('平均ST', y1.st), f('展示', y1.ex)].filter(Boolean).join('、')),
+          !r.order.length && h('p', { class: 'sub', style: 'margin-top:8px' }, '6艇の着順は、公式にまだ出ていなかった。次に結果を取ったときに入る'),
+          h('p', { style: 'font-size:14px;margin-top:10px' }, h('b', {}, '勝った' + w + '号艇の6艇中の順位 '), [y1.cls, f('勝率', y1.nat), f('モーター', y1.motor), f('平均ST', y1.st), f('展示', y1.ex)].filter(Boolean).join('、')),
           h('p', { style: 'font-size:14px;margin-top:4px' }, h('b', {}, '当たり目 '), '確率' + pct(r.p) + '%、オッズ' + r.o + '倍'),
           h('p', { style: 'font-size:14px;margin-top:4px' }, h('b', {}, '人気だった目 '), r.top.slice(0, 3).map((x) => x.t + '(' + x.o + '倍)').join('、')))); }
       return seg; }))));
   const sum = [0, 1, 2].map((i) => S.days.reduce((a, d) => ({ n: d.tops[i].n, hit: a.hit + d.tops[i].hit, exp: a.exp + d.tops[i].exp, stake: a.stake + d.tops[i].stake, back: a.back + d.tops[i].back }), { hit: 0, exp: 0, stake: 0, back: 0 }));
   const N = S.days.reduce((a, d) => a + d.n, 0), I = S.days.reduce((a, d) => a + d.in, 0), IE = S.days.reduce((a, d) => a + d.in_exp, 0);
-  out.push(h('section', {}, h('h2', {}, 'これまでの合計'), h('p', { style: 'font-size:14px;margin-bottom:8px' }, S.days.length + '日、' + N + 'レース。イン1着は' + I + '回で、オッズの見込みは' + IE.toFixed(0) + '回'), table(sum)));
+  out.push(h('section', {}, h('h2', {}, 'これまでの合計'), h('p', { style: 'font-size:14px;margin-bottom:8px' }, S.days.length + '日、' + N + 'レース。1号艇の1着は' + I + '回で、オッズどおりなら' + IE.toFixed(0) + '回'), table(sum)));
   return out;
 }
 
@@ -768,9 +816,9 @@ function viewRecord() {
   return out;
 }
 function viewModel() {
-  const t = S.test, date = (d) => +d.slice(-4, -2) + '/' + +d.slice(-2), out = [], KIND = { motor: 'モーター', class: '実力上位', start: 'スタート', course: 'コース得意', hot: '今節好調', toda: '戸田得意', weak_in: 'イン不安', f: 'F持ち' };
+  const t = S.test, date = (d) => +d.slice(0, 4) + '年' + +d.slice(4, 6) + '月', out = [], KIND = { motor: 'モーター', class: '実力上位', start: 'スタート', course: 'コース得意', hot: '今節好調', toda: '戸田得意', weak_in: 'イン不安', f: 'F持ち' };
   out.push(h('section', { class: 'card pad', style: 'margin-top:16px' }, h('h2', {}, '計算予想ってなに？'), h('p', { style: 'font-size:14px' }, '人の勘ではなく、計算式が出す予想。戸田の過去の結果から、枠、勝率、級別、モーター、今節の走り、展示タイムなどがどれくらい着順に効くかを学んで、3連単120通りそれぞれの確率を出している。'),
-    h('p', { style: 'font-size:14px;margin-top:8px' }, '毎晩、新しい結果を足して学び直す。' + (t ? '今は' + t.races + 'レースで学習ずみ。' : ''))));
+    h('p', { style: 'font-size:14px;margin-top:8px' }, '毎晩、新しい結果を足して学び直す。' + (t ? '今は' + t.races.toLocaleString() + 'レースで学習ずみ。' : ''))));
   if (t && t.vs) {
     // 実際に来た目に、レース前にどれだけの確率をつけていたか(1レースあたりのならした平均)
     const v = t.vs, hit = (x) => Math.exp(-x) * 100, bars = [['でたらめ', 100 / 120, ''], ['計算予想', hit(v.model), 'm'], ['オッズ', hit(v.market), ''], ['2つを合わせる', hit(v.blend), 'm']], max = Math.max(...bars.map((b) => b[1])) * 1.05;
@@ -787,7 +835,7 @@ function viewModel() {
     h('p', { class: 'sub', style: 'margin-top:8px' }, S.spotRec.days + '日分。見込みは、オッズどおりなら1着になるはずの回数。1着がこれをずっと上回る見どころは、武器になる候補')));
   const G = S.progress;
   if (G) out.push(h('section', {}, h('h2', {}, '過去データの集まり具合'), h('div', { class: 'card pad' }, h('div', { class: 'row' }, n(Math.floor(G.done / G.total * 100) + '%', 'ev-ink'), h('span', { class: 'sub' }, G.done.toLocaleString() + ' / ' + G.total.toLocaleString() + '日')), h('div', { class: 'bar', style: 'margin:8px 0', 'aria-hidden': 'true' }, h('i', { w: (G.done / G.total * 100).toFixed(1) + '%' })), h('p', { class: 'sub' }, G.done >= G.total ? '3年分がそろった。戸田の開催は' + G.held + '日分' : +G.oldest.slice(0, 4) + '年' + +G.oldest.slice(5, 7) + '月までさかのぼった。戸田の開催は' + G.held + '日分'))));
-  if (t) out.push(h('section', {}, h('h2', {}, '過去のレースで買っていたら'), h('p', { style: 'font-size:14px;margin-bottom:8px' }, date(t.from) + '〜' + date(t.to) + 'の戸田' + t.races + 'レース、3連単の回収率'),
+  if (t) out.push(h('section', {}, h('h2', {}, '過去のレースで買っていたら'), h('p', { style: 'font-size:14px;margin-bottom:8px' }, date(t.from) + '〜' + date(t.to) + 'の戸田' + t.races.toLocaleString() + 'レース、3連単の回収率'),
     h('div', { class: 'card pad' }, t.rows.map((x) => h('div', { style: 'margin-bottom:16px' }, h('b', {}, '上位' + x.n + '点を買った場合'),
       [['m', '計算予想', x.model], ['', '人気順', x.pop]].map(([c, l, v]) => h('div', { class: 'cmp ' + c }, h('span', { style: 'font-size:14px' }, l), h('div', { 'aria-hidden': 'true' }, h('i', { w: Math.min(v, 100) + '%' })), n(v + '%', 'big r'))))), h('p', { class: 'sub' }, '人気順は、オッズの低い目から順に買うこと。右端の線が100%で、ここを超えるとプラス'), h('p', { style: 'font-size:14px;margin-top:8px' }, '回収率は、万舟が1本当たるだけで大きく変わる。だからここで上回っていても、まだ実力とは言えない。本当に強いかは、上の「どっちが正確？」で見る。'))));
   return out;
@@ -807,22 +855,38 @@ function viewSetup() {
       if (!k && !cfg.token) { S.err = 'アクセスキーを入れて'; return render(); }
       cfg.repo = r; if (k) cfg.token = k;
       const saved = store.set('repo', r) && store.set('token', cfg.token);
-      S.tab = 'today'; S.race = null; S.loaded = false; S.noBulk = false; render(); load().then(() => { if (!saved && !S.err) { S.err = 'このブラウザには保存できなかった。閉じると設定が消える'; render(); } });
+      S.tab = 'today'; S.race = null; S.loaded = false; S.noBulk = 0; render(); load().then(() => { if (!saved && !S.err) { S.err = 'このブラウザには保存できなかった。閉じると設定が消える'; render(); } });
     } }, '保存して始める')),
     cfg.token && h('button', { class: 'back', style: 'margin-top:12px', onclick: () => { store.set('token', ''); store.set('cache0', ''); store.set('cache1', ''); cfg.token = ''; Object.assign(S, { prog: null, runs: {}, results: null, card: null, racers: null, days: null, reviews: {}, record: null, test: null, err: '' }); render(); } }, 'このスマホからキーを消す')),
     S.how && h('p', { class: 'sub', style: 'margin-top:12px' }, '読み込み方: ' + S.how + '、前回は' + S.took + '秒')];
 }
 
+// 日本語の変換中に描き直すと、打ちかけの文字が消える。変換が終わるまで待つ
+let typing = false, later = false;
+addEventListener('compositionstart', () => { typing = true; });
+addEventListener('compositionend', () => { typing = false; if (later) { later = false; setTimeout(render, 0); } });
 function render() {
+  if (typing) { later = true; return; }
+  const opened = [...$main.querySelectorAll('details')].map((d) => d.open), same = lastView === viewKey(); lastView = viewKey();
   S.barView = '';
   const v = S.tab === 'setup' ? viewSetup() : S.racer && info(S.racer) ? viewRacer() : S.motor && S.motors && S.motors.motors[S.motor] ? viewMotor() : S.tab === 'data' ? viewData() : S.tab === 'record' ? viewScore() : S.race && S.prog && S.prog.held ? viewRace() : viewToday();
   const bar = document.getElementById('bar'), rc = S.barView && S.prog.races.find((x) => x.r === S.race);
   bar.hidden = !rc; document.body.classList.toggle('has-bar', !!rc); bar.replaceChildren(...(rc ? [actionBar(rc, S.barView)] : []));
   const act = document.activeElement, keep = act && act.id && $main.contains(act) ? [act.id, act.selectionStart, act.selectionEnd] : null;
   $main.replaceChildren(...v.flat(3).filter(Boolean));
+  if (same) $main.querySelectorAll('details').forEach((d, i) => { d.open = !!opened[i]; });
   if (keep) { const el = document.getElementById(keep[0]); if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(keep[1], keep[2]); } catch { /* 選べない欄 */ } } }
   document.querySelectorAll('nav button').forEach((b) => b.dataset.tab === (S.tab === 'setup' ? 'today' : S.tab) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
 }
+let lastView = ''; const viewKey = () => [S.tab, S.race, S.racer, S.motor, S.view, S.rec, S.day].join();
+// 締切をまたいだときや、直前情報を取れる時間になったときに、押せるボタンと並びを合わせる。日付が変わったら読み直す
+const phase = () => S.prog && S.prog.held && !S.shift ? S.prog.races.map((r) => passed(r.time) ? 'x' : left(r.time) <= 30 ? 'n' : '-').join('') : '';
+let seen = '';
+setInterval(() => {
+  if (document.hidden || !cfg.token || !S.loaded) return;
+  if (S.date && S.date !== ymd(S.shift)) { if (!Object.keys(S.busy).length) load(); return; }
+  const p = phase(); if (p !== seen) { const first = !seen; seen = p; if (!first && S.tab === 'today') render(); }
+}, 5000);
 document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => { go({ tab: b.dataset.tab, race: null, racer: null, motor: null, openR: 0 }, S.tab === b.dataset.tab && !S.race && !S.racer && !S.motor); if (isDay() && S.loaded) openDay(''); }));
 document.addEventListener('visibilitychange', () => { if (!document.hidden && cfg.token && !Object.keys(S.busy).length && S.tab !== 'setup' && Date.now() - S.last > 20000) load(); });
 // 開きっぱなしだと古い画面のまま残るので、戻ってきたときに新しい版があれば読み直す(レースを開いている間はしない)
