@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#EDF3F4">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="戸田予想">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://api.github.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self' https://api.github.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; form-action 'none'; base-uri 'none'">
 <title>戸田予想</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
@@ -615,8 +615,10 @@ function viewRace() {
   }
   if (view === 'card') { out.push(h('section', { style: 'margin-top:14px' }, cardTable(rc))); return out; }
   if (view === 'pick') { out.push(...pickBox(rc)); return out; }
+  // 下のボタンが同じ働きをするときは、こちらには出さない
+  const twin = mine || (closed ? !res : left(rc.time) <= 30 && (!x || x.state === 'wait'));
   out.push(h('section', { style: 'margin-top:14px' }, x ? h('p', { class: 'sub' }, x.at.slice(11, 16) + 'に取得。オッズは' + (x.odds_at || '時刻不明') + (x.odds_at === '締切時' ? 'の確定値' : '時点')) : h('div', { class: 'card pad' }, closed ? '締切までに取っていない。確定オッズなら今からでも見られる' : '展示が終わったら取れる。展示タイム、オッズ、1着になる確率が出る'),
-    h('button', { class: 'ghost', disabled: mine, onclick: () => start(rc.r) }, mine ? busyText(rc.r, '25秒くらい') : closed ? '確定オッズを取' + (x ? 'り直す' : 'る') : x ? '最新のオッズに更新' : '直前情報とオッズを取る')));
+    twin ? null : h('button', { class: 'ghost', onclick: () => start(rc.r) }, closed ? '確定オッズを取' + (x ? 'り直す' : 'る') : x ? '最新のオッズに更新' : '直前情報とオッズを取る')));
   if (!x) return out;
   if (x && x.state === 'wait') out.push(h('p', { class: 'warn' }, closed ? '展示の情報が読み取れなかった' : x.no_odds ? 'オッズと展示はまだ出ていない。レースが近づいたらもう一度押して' : '展示がまだ終わってない。展示のあとにもう一度押して'));
   if (x && x.state !== 'wait') {
@@ -792,6 +794,20 @@ function render() {
 }
 document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => { go({ tab: b.dataset.tab, race: null, racer: null, motor: null, openR: 0 }, S.tab === b.dataset.tab && !S.race && !S.racer && !S.motor); if (isDay() && S.loaded) openDay(''); }));
 document.addEventListener('visibilitychange', () => { if (!document.hidden && cfg.token && !Object.keys(S.busy).length && S.tab !== 'setup' && Date.now() - S.last > 20000) load(); });
+// 開きっぱなしだと古い画面のまま残るので、戻ってきたときに新しい版があれば読み直す(レースを開いている間はしない)
+let checked = Date.now();
+async function freshApp() {
+  if (document.hidden || Date.now() - checked < 300000) return;
+  if (S.race || S.racer || S.motor || Object.keys(S.busy).length || S.tab === 'setup' || isDay()) return;
+  checked = Date.now();
+  try {
+    const m = (await fetch(location.pathname, { method: 'HEAD', cache: 'no-store' })).headers.get('last-modified');
+    if (!m || Date.parse(m) <= Date.parse(document.lastModified) + 1000 || sessionStorage.getItem('toda.ver') === m) return;
+    sessionStorage.setItem('toda.ver', m);
+    location.reload();
+  } catch { /* 圏外など。次に戻ってきたときにまた見る */ }
+}
+document.addEventListener('visibilitychange', freshApp);
 history.replaceState(snap(0), '');
 render(); load();
 </script>
