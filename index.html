@@ -92,6 +92,7 @@ details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;t
 .whys{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}.whys button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0 5px;border-radius:10px}.whys button[aria-pressed=true]{background:#DDE7E9;box-shadow:inset 0 0 0 2px var(--ink)}.whys button[disabled]{opacity:.5}
 .part{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 50px;gap:10px;align-items:center;min-height:50px;padding:6px 0;border-top:1px solid var(--line)}.pbar{position:relative;height:14px;background:linear-gradient(var(--ink),var(--ink)) 50% 0/1px 100% no-repeat}.pbar i{position:absolute;top:0;left:50%;height:100%;background:var(--teal);border-radius:0 3px 3px 0}.pbar .neg{left:auto;right:50%;background:#C4473A;border-radius:3px 0 0 3px}
 .aimrow{display:grid;grid-template-columns:92px 1fr auto;gap:10px;align-items:center;min-height:54px;border-top:1px solid #2C4650}.aimrow .big{color:var(--buy);font-size:24px;line-height:1.1}
+.meter{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:8px}.meter i{display:block;height:100%;background:var(--teal)}
 .two{display:block}.two i{display:block;height:9px;border-radius:0 4px 4px 0;background:#A9BFC5;margin:3px 0}.two .m{background:var(--teal)}
 .exr{display:grid;grid-template-columns:34px 1fr 44px 66px;gap:10px;align-items:center;min-height:54px;margin:0 -16px;padding:4px 16px;border-bottom:1px solid var(--line)}.exr:last-child{border-bottom:0;border-radius:0 0 16px 16px}.exr:first-child{border-radius:16px 16px 0 0}.exr.top{background:#FFF0B3}.exn{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.exk{font-weight:700;text-align:center}.exv{font-size:24px;line-height:1.1}
 .card:has(>.exr){padding-top:0;padding-bottom:0;overflow:hidden}
@@ -130,7 +131,7 @@ nav button[aria-current=page]{color:var(--ink);font-weight:900;box-shadow:inset 
 const API = 'https://api.github.com/repos/';
 const store = { get(k) { try { return localStorage.getItem('toda.' + k) || ''; } catch { return ''; } }, set(k, v) { try { v ? localStorage.setItem('toda.' + k, v) : localStorage.removeItem('toda.' + k); return true; } catch { return false; } } };
 const cfg = { repo: store.get('repo') || 'taikechiuketa/toda-yosou', token: store.get('token') };
-const S = { tab: 'today', race: null, prog: null, runs: {}, record: null, test: null, err: '', busy: {}, results: null, card: null, racers: null, racer: null, rec: 'me', data: 'racer', showDone: false, whyBoat: 0, date: '', fromList: false, view: '', days: null, day: '', reviews: {}, openR: 0, shift: 0, spots: null, forecast: null, motors: null, motor: null, sort: 'form', picks: {}, duel: null, spotRec: null, pick: {}, noteNames: new Set(), notes: {}, noteDraft: {}, sending: {}, sent: {}, stale: '', fresh: false, failed: false, noBulk: 0, how: '', took: '', last: 0, progress: null, nightly: null, auto: '', loaded: false };
+const S = { tab: 'today', race: null, prog: null, runs: {}, record: null, test: null, err: '', busy: {}, results: null, card: null, racers: null, racer: null, rec: 'me', data: 'racer', showDone: false, whyBoat: 0, date: '', fromList: false, view: '', days: null, day: '', reviews: {}, openR: 0, shift: 0, spots: null, forecast: null, motors: null, motor: null, sort: 'form', picks: {}, duel: null, spotRec: null, pick: {}, noteNames: new Set(), notes: {}, noteDraft: {}, sending: {}, sent: {}, stale: '', fresh: false, failed: false, noBulk: 0, usage: null, autoErr: '', how: '', took: '', last: 0, progress: null, nightly: null, auto: '', loaded: false };
 const $main = document.getElementById('main');
 
 // 画面の部品。文字はすべてテキストとして入れる
@@ -169,10 +170,25 @@ const passed = (t) => { if (S.shift) return false; const x = jst().slice(11, 16)
 
 const dirOf = async (p) => { const x = await gh('/contents/' + p, { missing: true }); return Array.isArray(x) ? x : []; };
 // 1回の問い合わせで、その日のファイルをまとめて受け取る(GraphQL)
-const SUM = { progress: 'progress', nightly: 'nightly', test: 'test', reviews: 'reviewsList', picks: 'picksSum', spots: 'spotsSum' };
+const SUM = { progress: 'progress', nightly: 'nightly', test: 'test', reviews: 'reviewsList', picks: 'picksSum', spots: 'spotsSum', usage: 'usage' };
+// GitHubの無料枠(月2,000分)の番人。前に数えた分に、そのあと動いた回数を足して見積もる。月は世界標準時で変わる
+const quota = { free: 2000, auto: 1700, all: 1900, at: 0, used: 0 };
+async function usedMinutes(force) {
+  if (!force && Date.now() - quota.at < 120000) return quota.used;
+  const month = new Date().toISOString().slice(0, 7), u = S.usage && S.usage.month === month ? S.usage : null;
+  const j = await gh('/actions/runs?per_page=1&created=' + encodeURIComponent('>=' + (u ? u.at.slice(0, 19) + 'Z' : month + '-01')));
+  quota.used = Math.round((u ? u.minutes : 0) + j.total_count * 1.3); quota.at = Date.now();
+  return quota.used;
+}
+async function dispatch(wf, inputs, auto) {
+  const used = await usedMinutes(), cap = auto ? quota.auto : quota.all;
+  if (used >= cap) throw Object.assign(new Error('今月のGitHubの無料枠(2,000分)を使い切りそうなので、' + (auto ? '自動の取得を' : '取得を') + '止めている。来月の1日の朝9時に戻る'), { quota: true });
+  await gh('/actions/workflows/' + wf + '/dispatches', { method: 'POST', body: JSON.stringify(inputs ? { ref: 'main', inputs } : { ref: 'main' }) });
+  quota.used += 1;
+}
 async function fetchBulk(d) {
   const [owner, name] = cfg.repo.split('/'), tree = '{... on Tree{entries{name object{... on Blob{text isTruncated}}}}}', blob = '{... on Blob{text isTruncated}}';
-  const app = ['progress', 'nightly', 'test', 'reviews', 'picks', 'spots'], y = ymd(-1);
+  const app = ['progress', 'nightly', 'test', 'reviews', 'picks', 'spots', 'usage'], y = ymd(-1);
   const q = 'query($o:String!,$n:String!,$day:String!,$pk:String!,$r0:String!,$r1:String!){repository(owner:$o,name:$n){day:object(expression:$day)' + tree + ' pk:object(expression:$pk)' + tree + ' notes:object(expression:"main:data/notes"){... on Tree{entries{name}}} r0:object(expression:$r0)' + blob + ' r1:object(expression:$r1)' + blob + ' '
     + app.map((a) => a + ':object(expression:"main:data/app/' + a + '.json")' + blob).join(' ') + '}}';
   const res = await fetch('https://api.github.com/graphql', { method: 'POST', cache: 'no-store', signal: AbortSignal.timeout(20000), headers: { Authorization: 'Bearer ' + cfg.token, 'Content-Type': 'application/json' },
@@ -191,7 +207,7 @@ async function fetchBulk(d) {
 }
 // 上が使えないときの、1ファイルずつ取る方法
 async function fetchEach(d) {
-  const app = ['progress', 'nightly', 'test', 'reviews', 'picks', 'spots'], names = ['program', 'results', 'card', 'racers', 'spots', 'forecast', 'motors'];
+  const app = ['progress', 'nightly', 'test', 'reviews', 'picks', 'spots', 'usage'], names = ['program', 'results', 'card', 'racers', 'spots', 'forecast', 'motors'];
   const [A, D, live, pk, notes] = await Promise.all([Promise.all(app.map((a) => file('data/app/' + a + '.json'))), Promise.all(names.map((a) => file('data/live/' + d + '/' + a + '.json'))), dirOf('data/live/' + d), dirOf('data/picks/' + d), dirOf('data/notes')]);
   const x = { runs: {}, pk: {}, dayReviews: {}, notes: notes.map((f) => f.name), day: Object.fromEntries(names.map((a, i) => [a, D[i]])) };
   app.forEach((a, i) => { x[SUM[a]] = A[i]; });
@@ -201,7 +217,7 @@ async function fetchEach(d) {
 function apply(x) {
   const D = x.day;
   Object.assign(S, { date: x.d, prog: D.program || null, results: D.results || null, card: D.card || null, racers: D.racers || null, forecast: D.forecast || null, motors: D.motors || null, spots: D.spots ? D.spots.races : null,
-    progress: x.progress, nightly: x.nightly, test: x.test, days: x.reviewsList, duel: x.picksSum, spotRec: x.spotsSum, runs: x.runs, noteNames: new Set(x.notes.map((f) => f.replace('.json', ''))), loaded: true });
+    usage: x.usage || null, progress: x.progress, nightly: x.nightly, test: x.test, days: x.reviewsList, duel: x.picksSum, spotRec: x.spotsSum, runs: x.runs, noteNames: new Set(x.notes.map((f) => f.replace('.json', ''))), loaded: true });
   Object.assign(S.picks, x.pk); Object.assign(S.reviews, x.dayReviews);
 }
 // 前回の内容(この端末の中)を先に出し、裏で最新に入れ替える
@@ -244,7 +260,7 @@ async function ensure() {
   const kick = async (key, wf, label) => {
     if (ago(key) < 3 * 3600e3) { S.auto = ago(key) < 12 * 60e3 ? label : ''; render(); return; }                       // 同じものは3時間に1回まで
     const r = await gh('/actions/workflows/' + wf + '/runs?per_page=1'), w = r.workflow_runs[0];
-    if (!w || w.status === 'completed') await gh('/actions/workflows/' + wf + '/dispatches', { method: 'POST', body: JSON.stringify({ ref: 'main' }) });
+    if (!w || w.status === 'completed') await dispatch(wf);
     store.set(key, String(Date.now())); S.auto = label; render();
   };
   if (now >= '02:30' && !(S.nightly && S.nightly.date === today)) await kick('auto-night', 'nightly.yml', '今日の準備を始めた。5分くらいで入る');
@@ -287,7 +303,7 @@ async function failed(title, t0) {
   const w = j && (j.workflow_runs || []).find((v) => v.display_title === title && Date.parse(v.created_at) > t0 - 60000);
   return !!w && w.status === 'completed' && w.conclusion !== 'success';
 }
-async function start(race) {
+async function start(race, auto) {
   if (race in S.busy) return;
   const d = ymd(), t0 = Date.now(), all = race === 'all', one = typeof race === 'number' && race > 0, dir = 'data/live/' + d + '/';
   const rc = one && S.prog.races.find((v) => v.r === race), done = rc && passed(rc.time);       // 締切後なら、待つのは結果のほう
@@ -295,7 +311,7 @@ async function start(race) {
   const limit = all ? 720000 : race === 'card' ? 420000 : 150000;
   S.busy[race] = t0; S.err = ''; render();
   try {
-    await gh('/actions/workflows/live.yml/dispatches', { method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { race: String(race) } }) });
+    await dispatch('live.yml', { race: String(race), auto: auto ? '1' : '0' }, auto);
     let ok = false, miss = 0, turnNo = 0;
     await sleep(race === 'card' || all ? 20000 : 12000);
     // 先に見てから時間切れを判定する。スマホを閉じている間に終わっていても、戻ったときに拾える
@@ -321,9 +337,21 @@ async function start(race) {
       if (Date.now() - t0 > limit) throw new Error('時間がかかりすぎているので、待つのをやめた。少ししてから右上の「更新」を押すと、入っているかもしれない');
       await sleep(all || race === 'card' ? 5000 : 2500);
     }
-  } catch (e) { S.err = e.message; }
+  } catch (e) { if (auto) S.autoErr = e.message; else S.err = e.message; }
   delete S.busy[race]; render();
-  if (one && !done && !S.err) freshCard(d);
+  if (one && !done && !auto && !S.err) freshCard(d);
+}
+// 締切5分前になったレースの直前情報を、自動で1回だけ取る。アプリを開いて画面に出している間だけ動く
+const autoOn = () => store.get('auto') !== 'off';
+const tried = new Set();
+function autoFetch() {
+  if (!autoOn() || document.hidden || !navigator.onLine || !S.prog || !S.prog.held || S.shift || S.date !== ymd()) return;
+  const rc = S.prog.races.find((v) => !passed(v.time) && left(v.time) <= 5 && left(v.time) >= 2), key = rc && S.date + '-' + rc.r;
+  if (!rc || tried.has(key) || rc.r in S.busy) return;
+  tried.add(key);
+  const last = (S.runs[rc.r] || []).slice(-1)[0];
+  if (last && last.state !== 'wait' && !last.no_odds && Date.now() - Date.parse(last.at) < 6 * 60e3) return;      // さっき自分で取っていれば、取り直さない
+  S.autoErr = ''; start(rc.r, true);
 }
 // まとめて取得の途中で、確定オッズが届いたレースから順に入れる
 const settled = (r) => (S.runs[r] || []).some((x) => x.odds_at === '締切時');
@@ -405,7 +433,9 @@ function viewToday() {
     h('section', {}, h('button', { class: 'go', disabled: 0 in S.busy, onclick: () => start(0) }, 0 in S.busy ? busyText(0, '1分くらい') : '今日の出走表を読み込む'))];
   if (!p.held) return [head, errBox(), h('section', { class: 'card pad' }, (S.shift ? '明日' : '今日') + 'は戸田の開催なし')];
   const ahead = p.races.filter((r) => !passed(r.time)), past = p.races.filter((r) => passed(r.time)), next = S.shift ? null : ahead[0];
-  const out = [head, h('p', { class: 'sub' }, p.title + ' ' + p.day), errBox()];
+  const live = Object.keys(S.busy).find((k) => +k > 0);
+  const out = [head, h('p', { class: 'sub' }, p.title + ' ' + p.day), errBox(),
+    !S.shift && ahead.length > 0 && h('p', { class: 'sub', style: 'margin-top:4px' }, live ? live + 'Rの直前情報を取得中' : S.autoErr ? S.autoErr : autoOn() ? 'この画面を開いている間は、締切5分前に直前情報を自動で取る' : '')];
   if (next) {
     const t = topOf(next.r), o = outcome(next), s = S.spots && S.spots[next.r] && S.spots[next.r].find((v) => v.kind !== 'f');
     out.push(h('section', { style: 'margin-top:12px' }, h('button', { class: 'hero', onclick: () => open(next.r) },
@@ -436,7 +466,7 @@ async function send(kind, key, body) {
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8), t0 = Date.now();
   S.sending[key] = true; delete S.sent[key]; render();
   try {
-    await gh('/actions/workflows/save.yml/dispatches', { method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { kind, key, body: JSON.stringify({ id, ...body }) } }) });
+    await dispatch('save.yml', { kind, key, body: JSON.stringify({ id, ...body }) });
     const [d, r] = key.split('-'), path = kind === 'pick' ? 'data/picks/' + d + '/' + r + '.json' : 'data/notes/' + key + '.json';
     let ok = false; let miss = 0; await sleep(8000);
     for (;;) {
@@ -866,10 +896,18 @@ function viewModel() {
 
 const viewScore = () => [h('h1', {}, '成績'), segs('rec', '成績の種類', [['me', '自分'], ['day', '1日ごと'], ['model', '計算予想']], (k) => k === 'day' && openDay('')), errBox(), S.rec === 'day' ? viewReview() : S.rec === 'model' ? viewModel() : viewRecord()];
 
+function usageCard() {
+  const used = quota.at ? quota.used : S.usage ? S.usage.minutes : null;
+  if (cfg.token && !quota.at) usedMinutes(true).then(() => { if (S.tab === 'setup' && !document.activeElement.closest('input')) render(); }).catch(() => {});
+  return [h('section', { class: 'card pad' }, h('h2', { style: 'margin-top:0' }, '直前情報の自動取得'), h('p', { style: 'font-size:14px' }, '締切5分前になると、そのレースの展示とオッズを1回だけ取る。アプリを開いて画面に出している間だけ動く'),
+    h('button', { class: 'ghost', role: 'switch', 'aria-checked': String(autoOn()), onclick: () => { store.set('auto', autoOn() ? 'off' : ''); S.autoErr = ''; render(); } }, autoOn() ? '今はオン。押すとオフ' : '今はオフ。押すとオン')),
+    h('section', { class: 'card pad' }, h('h2', { style: 'margin-top:0' }, 'GitHubの無料枠'), used == null ? h('p', { class: 'sub' }, '数えているところ') : [h('div', { class: 'row' }, h('span', { class: 'num ev-ink' }, used.toLocaleString() + '分'), h('span', { class: 'sub' }, '今月、2,000分のうち')), h('div', { class: 'meter', 'aria-hidden': 'true' }, h('i', { w: Math.min(100, used / 20).toFixed(1) + '%' }))],
+      h('p', { class: 'sub', style: 'margin-top:8px' }, '1,700分で自動の取得と過去オッズの収集が止まり、1,900分でボタンも止まる。毎月1日の朝9時に0に戻る'))];
+}
 function viewSetup() {
   const repo = h('input', { id: 'repo', value: cfg.repo, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
   const token = h('input', { id: 'token', type: 'password', autocomplete: 'off', placeholder: cfg.token ? '保存ずみ(変えるときだけ入力)' : 'github_pat_ で始まる文字' });
-  return [back('戻る', () => goBack({ tab: 'today' })), h('h1', {}, '設定'), errBox(), h('section', { class: 'card pad' },
+  return [back('戻る', () => goBack({ tab: 'today' })), h('h1', {}, '設定'), errBox(), cfg.token && usageCard(), h('section', { class: 'card pad' },
     h('p', {}, 'データはPrivateリポジトリにあるので、読むためのアクセスキーがいる。キーはこのスマホのブラウザだけに保存して、GitHub以外には送らない。'),
     h('label', { for: 'repo' }, 'リポジトリ'), repo, h('label', { for: 'token' }, 'アクセスキー'), token,
     h('div', { style: 'margin-top:18px' }, h('button', { class: 'go', onclick: () => {
@@ -908,6 +946,7 @@ let seen = '';
 setInterval(() => {
   if (document.hidden || !cfg.token || !S.loaded) return;
   if (S.date && S.date !== ymd(S.shift)) { if (!Object.keys(S.busy).length) load(); return; }
+  autoFetch();
   const p = phase(); if (p !== seen) { const first = !seen; seen = p; if (!first && S.tab === 'today') render(); }
 }, 5000);
 document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => { go({ tab: b.dataset.tab, race: null, racer: null, motor: null, openR: 0 }, S.tab === b.dataset.tab && !S.race && !S.racer && !S.motor); if (isDay() && S.loaded) openDay(''); }));
